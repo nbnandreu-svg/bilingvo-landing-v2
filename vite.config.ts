@@ -1,6 +1,8 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
-import hostingConfig from "./.openai/hosting.json";
+// V2 keeps the original binding shape for local builds, but deliberately does
+// not expose an active hosting.json that could overwrite the published V1.
+import hostingConfig from "./.openai/hosting.v1-reference.json";
 import { sites } from "./build/sites-vite-plugin";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
@@ -46,7 +48,7 @@ export default defineConfig(async () => {
   return {
     server: {
       host: "127.0.0.1",
-      port: 3000,
+      port: 3002,
       strictPort: true,
       ...(isCodexSeatbeltSandbox
         ? { watch: { useFsEvents: false, usePolling: true } }

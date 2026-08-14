@@ -26,7 +26,10 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(html, /Для лекций, конференций и деловых мероприятий/);
   assert.match(html, /Демонстрация синхронного перевода/);
   assert.match(html, /Получить личный демо/);
-  assert.match(html, /Четыре продукта в одном сеансе/);
+  assert.match(html, /Речь, слайды, текст и голос работают вместе/);
+  assert.match(html, /Получите пример комплекта для многоязычной сессии/);
+  assert.match(html, /35%/);
+  assert.match(html, /Государственный университет по землеустройству/);
   assert.match(html, /Сколько это стоит\?/);
   assert.match(html, /src="\/bilingvo-symbol\.png"/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
@@ -34,6 +37,8 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.doesNotMatch(html, /Чтобы зал понял эту лекцию/);
   assert.doesNotMatch(html, /ISO 27001/);
   assert.doesNotMatch(html, /150\+/);
+  assert.doesNotMatch(html, /РУДН/);
+  assert.doesNotMatch(html, /полностью российские компоненты/i);
 });
 
 test("keeps themes, lecture feed and lead form in the client experience", async () => {
@@ -49,6 +54,9 @@ test("keeps themes, lecture feed and lead form in the client experience", async 
   assert.match(page, /className="wave active-wave"/);
   assert.match(page, /bundle-section/);
   assert.match(page, /audience-grid/);
+  assert.match(page, /language-context-section/);
+  assert.match(page, /roleJobs/);
+  assert.match(page, /lead-magnet-section/);
   assert.match(page, /className="demo-modal-backdrop"/);
   assert.match(page, /Лекция или конференция/);
   assert.match(page, /name="organization"/);
@@ -66,6 +74,9 @@ test("keeps themes, lecture feed and lead form in the client experience", async 
   assert.match(css, /\.demo-modal-backdrop/);
   assert.match(css, /\.bundle-tabs/);
   assert.match(css, /\.audience-grid/);
+  assert.match(css, /\.language-context-section/);
+  assert.match(css, /\.role-tabs/);
+  assert.match(css, /\.lead-magnet-section/);
   assert.match(css, /\.trust-bar/);
   assert.doesNotMatch(css, /\.interactive-demo:hover/);
 
