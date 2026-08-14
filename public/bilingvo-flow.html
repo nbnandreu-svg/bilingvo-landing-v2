@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Билингво — user flow слушателя</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 4200px;
+      background: #e8eceb;
+      color: #123b38;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+    }
+    .board { padding: 48px 56px 80px; }
+    .doc {
+      width: 920px;
+      margin-bottom: 48px;
+      padding: 28px 32px;
+      background: #fff;
+      border: 1px solid #d5d5d5;
+      border-radius: 8px;
+    }
+    .doc h1 { font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+    .doc ol { padding-left: 22px; }
+    .doc li { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: #333; }
+    .doc b { color: #073f3b; }
+    .row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .step { width: 360px; flex: 0 0 360px; }
+    .step-name {
+      min-height: 48px;
+      margin-bottom: 12px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .arrow-col {
+      width: 56px;
+      flex: 0 0 56px;
+      padding-top: 280px;
+      text-align: center;
+      color: #8a8a8a;
+      font-size: 28px;
+      font-weight: 400;
+    }
+    .phone {
+      width: 320px;
+      height: 650px;
+      position: relative;
+      overflow: hidden;
+      background: #f7f2e9;
+      border: 1px solid #9aa8a4;
+      border-radius: 36px;
+    }
+    .bar {
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 18px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .body { padding: 8px 16px 20px; }
+    .kicker { color: #55746f; font-size: 12px; font-style: italic; margin-bottom: 6px; }
+    .title { font-size: 22px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: 8px; }
+    .copy { color: #687672; font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
+    .brand { font-size: 14px; font-weight: 800; margin-bottom: 10px; }
+    .field {
+      height: 42px;
+      margin: 6px 0 10px;
+      padding: 0 12px;
+      border: 1px solid #ded8cd;
+      border-radius: 10px;
+      background: #fffdf8;
+      color: #687672;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+    }
+    .cta {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: #073f3b;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+    .cta.alt { background: #fff; color: #073f3b; border: 1px solid #ded8cd; }
+    .chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #dcefe9;
+      color: #238979;
+      font-size: 10px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .pair {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px 6px 12px 6px;
+      background: #dcefe9;
+      font-size: 12px;
+    }
+    .pair small { display: block; color: #55746f; font-size: 10px; margin-bottom: 3px; }
+    .pair b { display: block; font-size: 14px; }
+    .scan { background: #041c1a; color: #d7ece8; }
+    .scan .vf {
+      height: 220px;
+      margin: 18px 16px 12px;
+      border: 1px solid #78d7ca;
+      border-radius: 14px;
+    }
+    .scan .body { color: #b2cdca; }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .live { color: #2f9587; font-size: 11px; }
+    .x {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .note {
+      position: absolute;
+      z-index: 2;
+      max-width: 150px;
+      padding: 7px 9px;
+      border: 1px solid #c9a227;
+      border-radius: 8px;
+      background: #fff8e6;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .red {
+      position: absolute;
+      z-index: 3;
+      color: #e03131;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .branches { margin-top: 64px; }
+    .branches h2 { font-size: 18px; margin-bottom: 20px; }
+    .home {
+      position: absolute; left: 50%; bottom: 8px; width: 110px; height: 5px;
+      margin-left: -55px; border-radius: 99px; background: rgba(7,63,59,.28);
+    }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <div class="doc">
+      <h1>User flow слушателя конференции — для разработки</h1>
+      <ol>
+        <li><b>Скан QR.</b> Камера телефона, не экран продукта. QR открывает комнату с кодом и языком. Если камера недоступна — ввод кода с экрана докладчика.</li>
+        <li><b>Лендинг.</b> Не стоит в пути из зала. Только прямая ссылка, «О продукте» из перевода или возврат после сессии. Кнопка «Перейти к переводу».</li>
+        <li><b>Вход в комнату.</b> Код из QR уже подставлен, только чтение. Имя необязательно. Кнопка: «Открыть перевод». Язык по локали, можно сменить. Неверный код — ошибка под полем, язык не сбрасывать.</li>
+        <li><b>Онбординг.</b> Не отдельный шаг. Две подсказки поверх перевода: где карточки речи/перевода и что зелёная кнопка отмечает ошибку (позже может задрожать и открыть попап). «Понятно» — больше не показывать в этой сессии.</li>
+        <li><b>Перевод.</b> Единственный обязательный экран. Карточки: речь серым, перевод чёрным, время справа. Зелёная круглая кнопка справа — обратная связь, не озвучка. Спокойная: выбрать слова с ошибкой и сохранить. Позже дрожит: тап открывает попап «Понравился перевод?». «О продукте» — тихая ссылка.</li>
+        <li><b>Крестик во время доклада</b> спрашивает «Свернуть перевод?». Не уводит на сайт.</li>
+        <li><b>Конец слота</b> (сигнал организатора, не таймер посреди доклада): оценить перевод / перейти на сайт / остаться. Оценка — звёзды и комментарий, можно пропустить.</li>
+        <li><b>Заявка на демо</b> только с экрана «О продукте», не с живого перевода.</li>
+      </ol>
+    </div>
+
+    <div class="row">
+      <div class="step">
+        <div class="step-name">Шаг 1: скан QR</div>
+        <div class="phone scan">
+          <div class="bar" style="color:#d7ece8"><span>9:41</span><span>LTE</span></div>
+          <div class="vf"></div>
+          <div class="body">
+            <div class="kicker" style="color:#9fc4c4">Шаг 1</div>
+            <div class="title" style="color:#fff">Наведите камеру на QR</div>
+            <div class="copy" style="color:#b2cdca">Код комнаты подставится сам. Ставить приложение не нужно.</div>
+            <div class="cta">QR прочитан</div>
+          </div>
+          <div class="home" style="background:#78d7ca"></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+
+      <div class="step">
+        <div class="step-name">Шаг 2: лендинг</div>
+        <div class="phone">
+          <div class="bar"><span>9:41</span><span>LTE</span></div>
+          <div class="body">
+            <div class="brand">Билингво</div>
+            <div class="kicker">Синхронный перевод</div>
+            <div class="title">Речь и слайды на вашем языке — во время доклада</div>
+            <div class="copy">Докладчик говорит как обычно. Вы читаете перевод в браузере.</div>
+            <div class="pair"><small>Как это работает</small>1. QR&nbsp;&nbsp;2. Язык&nbsp;&nbsp;3. Читать перевод</div>
+            <div class="cta">Перейти к переводу</div>
+          </div>
+          <div class="home"></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+
+      <div class="step">
+        <div class="step-name">Шаг 3: вход в комнату</div>
+        <div class="phone">
+          <div class="bar"><span>9:41</span><span>LTE</span></div>
+          <div class="body">
+            <div class="brand">Билингво</div>
+            <div class="kicker">Комната найдена</div>
+            <div class="title">Открыть перевод</div>
+            <div class="copy" style="margin:0">Код комнаты</div>
+            <div class="field">BT63</div>
+            <div class="copy" style="margin:0">Язык перевода</div>
+            <div class="field">English</div>
+            <div class="copy" style="margin:0">Имя, необязательно</div>
+            <div class="field">Как к вам обращаться</div>
+            <div class="cta">Открыть перевод</div>
+          </div>
+          <div class="home"></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+
+      <div class="step">
+        <div class="step-name">Шаг 4: онбординг</div>
+        <div class="phone">
+          <div class="bar"><span>9:41</span><span>LTE</span></div>
+          <div class="body">
+            <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+            <div class="pair"><small>Спикер</small><b>Новые технологии помогают учиться иначе.</b></div>
+            <div class="pair"><small>English</small><b>New technologies help us learn differently.</b></div>
+            <div class="cta alt">Понятно</div>
+          </div>
+            <div class="note" style="top:92px;right:18px">Зелёная кнопка — ошибка в тексте</div>
+            <div class="note" style="top:268px;left:22px">Тут карточки речи и перевода</div>
+          <div class="red" style="top:86px;right:52px">↗</div>
+          <div class="red" style="top:250px;left:170px">↙</div>
+          <div class="home"></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+
+      <div class="step">
+        <div class="step-name">Шаг 5: перевод</div>
+        <div class="phone">
+          <div class="bar"><span>9:41</span><span>LTE</span></div>
+          <div class="body">
+            <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+            <div class="top"><span>English</span><span style="color:#2f9587;font-size:12px">О продукте</span></div>
+            <div class="pair"><small>13:30:11</small><span style="color:#7a7a7a;font-size:12px">Агрометеорология</span><b>Agrometeorology</b></div>
+            <div class="pair"><small>13:30:39</small><span style="color:#7a7a7a;font-size:12px">Заморозок считается особенно опасным…</span><b>Frost is considered particularly dangerous…</b></div>
+            <div class="cta" style="width:52px;height:52px;border-radius:50%;margin:16px 0 0 auto;background:#34c759"></div>
+          </div>
+          <div class="red" style="top:78px;right:18px">↖</div>
+          <div class="home"></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+
+      <div class="step">
+        <div class="step-name">Шаг 6: сессия завершена</div>
+        <div class="phone">
+          <div class="bar"><span>9:41</span><span>LTE</span></div>
+          <div class="body">
+            <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+            <div class="pair"><small>English</small><b>New technologies help us…</b></div>
+            <div class="pair" style="background:#fffdf8;border:1px solid #ded8cd;margin-top:24px">
+              <b style="font-size:18px;margin-bottom:8px">Сессия завершена</b>
+              <div class="copy">Если перевод был полезен, можно оставить оценку или открыть сайт.</div>
+              <div class="cta">Оцените перевод</div>
+              <div class="cta alt">Перейти на сайт</div>
+              <div class="cta alt">Остаться в переводе</div>
+            </div>
+          </div>
+          <div class="home"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="branches">
+      <h2>Экран перевода изнутри — не переходы между шагами, а сам экран</h2>
+      <div class="row">
+        <div class="step">
+          <div class="step-name">S5b · Лента</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+              <div class="pair"><small>13:30:11</small><span style="color:#7a7a7a">Агрометеорология</span><b>Agrometeorology</b></div>
+              <div class="pair"><small>13:30:39</small><span style="color:#7a7a7a">Заморозок считается…</span><b>Frost is considered…</b></div>
+              <div class="cta" style="width:52px;height:52px;border-radius:50%;margin:16px 0 0 auto;background:#34c759"></div>
+            </div>
+            <div class="note" style="top:430px;right:18px">спокойная: ошибка в тексте</div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col">→</div>
+        <div class="step">
+          <div class="step-name">S5f · Выбрать слова</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="chip">Помогите нам стать лучше</div>
+              <div class="copy">Нажмите слова перевода, в которых ошибка.</div>
+              <div class="pair"><small>13:30:39</small><span style="color:#7a7a7a">Заморозок считается…</span><b>Frost is <span style="background:#ffe08a">considered</span> particularly dangerous…</b></div>
+              <div class="cta">Сохранить (1)</div>
+              <div class="cta alt">Отмена</div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col">→</div>
+        <div class="step">
+          <div class="step-name">S5h · Кнопка дрожит</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+              <div class="pair"><small>13:30:39</small><b>Frost is considered particularly dangerous…</b></div>
+              <div class="copy">Текст не закрыт. Кнопка зовёт.</div>
+              <div class="cta" style="width:52px;height:52px;border-radius:50%;margin:16px 0 0 auto;background:#34c759"></div>
+            </div>
+            <div class="note" style="top:430px;right:18px">тап → попап, не выбор слов</div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col">→</div>
+        <div class="step">
+          <div class="step-name">S5i · Попап</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="pair"><small>English</small><b>Frost is considered…</b></div>
+              <div class="pair" style="background:#fffdf8;border:1px solid #ded8cd;margin-top:24px">
+                <b style="font-size:18px;margin-bottom:8px">Понравился перевод?</b>
+                <div class="copy">Заявка или коротко о продукте. Перевод под окном.</div>
+                <div class="cta">Запросить демо</div>
+                <div class="cta alt">Узнать больше</div>
+                <div class="cta alt">Продолжить перевод</div>
+              </div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="branches">
+      <h2>Ветки и состояния — не критический путь</h2>
+      <div class="row">
+        <div class="step">
+          <div class="step-name">Нет камеры</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="chip">ошибка входа</div>
+              <div class="title">Камера недоступна</div>
+              <div class="copy">Введите код с экрана докладчика.</div>
+              <div class="field">BT63</div>
+              <div class="cta">Открыть перевод</div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col"> </div>
+        <div class="step">
+          <div class="step-name">Неверный код</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="chip">ошибка</div>
+              <div class="title">Неверный код</div>
+              <div class="copy">Проверьте код на слайде. Обычно четыре символа.</div>
+              <div class="field">BT6</div>
+              <div class="cta">Исправить код</div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col"> </div>
+        <div class="step">
+          <div class="step-name">Свернуть?</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="top"><span>BT63</span><span class="live">● Идёт перевод</span><span class="x">×</span></div>
+              <div class="pair"><small>English</small><b>New technologies…</b></div>
+              <div class="pair" style="background:#fffdf8;border:1px solid #ded8cd;margin-top:28px">
+                <b style="font-size:18px">Доклад ещё идёт</b>
+                <div class="copy">Свернуть перевод? На сайт отсюда нельзя.</div>
+                <div class="cta">Остаться</div>
+                <div class="cta alt">Свернуть</div>
+              </div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col"> </div>
+        <div class="step">
+          <div class="step-name">Оценка</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="title">Поставьте оценку</div>
+              <div class="copy">Как перевод помог понять доклад.</div>
+              <div class="copy" style="font-size:22px;color:#c9a227">★★★★★</div>
+              <div class="field">Комментарий, необязательно</div>
+              <div class="cta">Отправить</div>
+              <div class="cta alt">Пропустить</div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+        <div class="arrow-col"> </div>
+        <div class="step">
+          <div class="step-name">О продукте / заявка</div>
+          <div class="phone">
+            <div class="bar"><span>9:41</span><span>LTE</span></div>
+            <div class="body">
+              <div class="chip">не с живого перевода</div>
+              <div class="title">Заявка на демонстрацию</div>
+              <div class="field">Организация</div>
+              <div class="field">Почта</div>
+              <div class="cta">Отправить</div>
+              <div class="cta alt">К переводу</div>
+            </div>
+            <div class="home"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
