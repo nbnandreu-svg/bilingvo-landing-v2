@@ -25,8 +25,10 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(html, /Слушатели понимают/);
   assert.match(html, /Для лекций, конференций и деловых мероприятий/);
   assert.match(html, /Демонстрация синхронного перевода/);
-  assert.match(html, /Получить личный демо/);
+  assert.match(html, /Заказать звонок/);
   assert.match(html, /Речь, слайды, текст и голос работают вместе/);
+  assert.match(html, /Слушатель сам собирает смысл из речи, терминов и слайдов/);
+  assert.match(html, /Что понадобится от организации/);
   assert.match(html, /Получите пример комплекта для многоязычной сессии/);
   assert.match(html, /35%/);
   assert.match(html, /Государственный университет по землеустройству/);
@@ -38,6 +40,7 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.doesNotMatch(html, /ISO 27001/);
   assert.doesNotMatch(html, /150\+/);
   assert.doesNotMatch(html, /РУДН/);
+  assert.doesNotMatch(html, /Получить личный демо/);
   assert.doesNotMatch(html, /полностью российские компоненты/i);
 });
 
@@ -50,18 +53,24 @@ test("keeps themes, lecture feed and lead form in the client experience", async 
   assert.match(page, /useState<"living" \| "copper">/);
   assert.match(page, /setInterval\(/);
   assert.match(page, /className="translation-demo"/);
+  assert.match(page, /className="demo-hit-area"/);
   assert.match(page, /className="demo-stream"/);
   assert.match(page, /className="wave active-wave"/);
   assert.match(page, /bundle-section/);
   assert.match(page, /audience-grid/);
+  assert.match(page, /contrast-section/);
   assert.match(page, /language-context-section/);
   assert.match(page, /roleJobs/);
+  assert.match(page, /readiness-section/);
   assert.match(page, /lead-magnet-section/);
   assert.match(page, /className="demo-modal-backdrop"/);
   assert.match(page, /Лекция или конференция/);
   assert.match(page, /name="organization"/);
   assert.match(page, /name="contact"/);
   assert.match(page, /name="scenario"/);
+  assert.match(page, /name="languages"/);
+  assert.match(page, /name="date"/);
+  assert.match(page, /name="details"/);
   assert.match(page, /name="consent"/);
   assert.doesNotMatch(page, /role="button"/);
   assert.doesNotMatch(page, /setDemoFrame/);
@@ -74,8 +83,11 @@ test("keeps themes, lecture feed and lead form in the client experience", async 
   assert.match(css, /\.demo-modal-backdrop/);
   assert.match(css, /\.bundle-tabs/);
   assert.match(css, /\.audience-grid/);
+  assert.match(css, /\.contrast-section/);
   assert.match(css, /\.language-context-section/);
   assert.match(css, /\.role-tabs/);
+  assert.match(css, /\.readiness-section/);
+  assert.match(css, /\.field-proof/);
   assert.match(css, /\.lead-magnet-section/);
   assert.match(css, /\.trust-bar/);
   assert.doesNotMatch(css, /\.interactive-demo:hover/);
