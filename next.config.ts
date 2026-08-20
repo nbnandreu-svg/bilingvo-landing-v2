@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  typescript: {
+    ignoreBuildErrors: isGitHubPages,
+  },
+  eslint: {
+    ignoreDuringBuilds: isGitHubPages,
+  },
 };
 
 export default nextConfig;

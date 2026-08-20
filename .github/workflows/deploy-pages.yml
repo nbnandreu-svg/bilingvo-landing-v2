@@ -32,7 +32,7 @@ jobs:
           echo "NEXT_PUBLIC_BASE_PATH=/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_ORIGIN=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_ENV"
       - name: Drop API routes for static export
-        run: rm -rf app/api examples
+        run: rm -rf app/api examples db worker
       - run: npm run build:pages
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
