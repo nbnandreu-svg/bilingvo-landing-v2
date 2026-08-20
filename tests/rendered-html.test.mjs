@@ -20,20 +20,32 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>Билингво — спикер говорит, слушатели понимают<\/title>/i);
+  assert.match(html, /<title>Билингво — спикер говорит, зал понимает речь и материалы<\/title>/i);
   assert.match(html, /Спикер говорит/);
-  assert.match(html, /Слушатели понимают/);
-  assert.match(html, /Для лекций, конференций и деловых мероприятий/);
+  assert.match(html, /Каждый участник слышит выступление/);
+  assert.match(html, /Для лекции, конференции и делового мероприятия/);
   assert.match(html, /Демонстрация синхронного перевода/);
-  assert.match(html, /Заказать звонок/);
-  assert.match(html, /Речь, слайды, текст и голос работают вместе/);
-  assert.match(html, /Слушатель сам собирает смысл из речи, терминов и слайдов/);
-  assert.match(html, /Что понадобится от организации/);
-  assert.match(html, /Получите пример комплекта для многоязычной сессии/);
+  assert.match(html, /Показать демо/);
+  assert.match(html, /Речь, материалы, текст и голос работают/);
+  assert.match(html, /Фраза в телефоне, материалы на экране/);
+  assert.match(html, /Что нужно от вас/);
   assert.match(html, /35%/);
   assert.match(html, /Государственный университет по землеустройству/);
   assert.match(html, /Сколько это стоит\?/);
+  assert.match(html, /100\+/);
+  assert.match(html, /в реестре отечественного ПО/);
+  assert.match(html, /Синхронный перевод/);
+  assert.match(html, /Перевод идёт/);
+  assert.match(html, /Что внутри/);
+  assert.doesNotMatch(html, /ИИ-синхрон/);
+  assert.doesNotMatch(html, /речь и материалы вместе/i);
+  assert.match(html, /sales@agropromcifra\.ru/);
+  assert.match(html, /\+7 \(495\) 260-14-16/);
   assert.match(html, /src="\/bilingvo-symbol\.png"/);
+  assert.doesNotMatch(html, /Показать на лекции/);
+  assert.doesNotMatch(html, /one-pager/);
+  assert.doesNotMatch(html, /Ответим в рабочий день/);
+  assert.doesNotMatch(html, /не счёт и не договор/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
   assert.doesNotMatch(html, /Nobody Misses a Word/);
   assert.doesNotMatch(html, /Чтобы зал понял эту лекцию/);
@@ -42,28 +54,27 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.doesNotMatch(html, /РУДН/);
   assert.doesNotMatch(html, /Получить личный демо/);
   assert.doesNotMatch(html, /полностью российские компоненты/i);
+  assert.doesNotMatch(html, /Тёплый акцент/);
+  assert.doesNotMatch(html, /\+7 \(495\) 120-39-55/);
 });
 
-test("keeps themes, lecture feed and lead form in the client experience", async () => {
-  const [page, css] = await Promise.all([
+test("keeps lecture feed, roles and lead form in the client experience", async () => {
+  const [page, css, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
-  assert.match(page, /useState<"living" \| "copper">/);
-  assert.match(page, /setInterval\(/);
   assert.match(page, /className="translation-demo"/);
-  assert.match(page, /className="demo-hit-area"/);
   assert.match(page, /className="demo-stream"/);
-  assert.match(page, /className="wave active-wave"/);
   assert.match(page, /bundle-section/);
+  assert.match(page, /bundle-grid/);
   assert.match(page, /audience-grid/);
-  assert.match(page, /contrast-section/);
+  assert.match(page, /compare-section/);
   assert.match(page, /language-context-section/);
-  assert.match(page, /roleJobs/);
   assert.match(page, /readiness-section/);
-  assert.match(page, /lead-magnet-section/);
   assert.match(page, /className="demo-modal-backdrop"/);
+  assert.match(page, /fetch\("\/api\/lead"/);
   assert.match(page, /Лекция или конференция/);
   assert.match(page, /name="organization"/);
   assert.match(page, /name="contact"/);
@@ -72,25 +83,40 @@ test("keeps themes, lecture feed and lead form in the client experience", async 
   assert.match(page, /name="date"/);
   assert.match(page, /name="details"/);
   assert.match(page, /name="consent"/);
+  assert.match(page, /sales@agropromcifra\.ru/);
+  assert.match(page, /\/materials\/bilingvo-checklist\.html/);
   assert.doesNotMatch(page, /role="button"/);
   assert.doesNotMatch(page, /setDemoFrame/);
   assert.doesNotMatch(page, /demo-hover-cta/);
+  assert.doesNotMatch(page, /demo-hit-area/);
+  assert.doesNotMatch(page, /theme-toggle/);
   assert.doesNotMatch(page, /Площадка апробации/);
   assert.doesNotMatch(page, /Покажем на вашей площадке/);
   assert.doesNotMatch(page, /единый контур/);
-  assert.match(css, /html\[data-theme="copper"\]/);
-  assert.match(css, /\.active-wave span/);
+  assert.doesNotMatch(page, /setInterval\(/);
+  assert.doesNotMatch(page, /one-pager/);
+  assert.doesNotMatch(page, /Показать на лекции/);
+  assert.doesNotMatch(page, /ИИ-синхрон/);
   assert.match(css, /\.demo-modal-backdrop/);
-  assert.match(css, /\.bundle-tabs/);
+  assert.match(css, /\.bundle-grid/);
   assert.match(css, /\.audience-grid/);
-  assert.match(css, /\.contrast-section/);
+  assert.match(css, /\.compare-section/);
   assert.match(css, /\.language-context-section/);
-  assert.match(css, /\.role-tabs/);
   assert.match(css, /\.readiness-section/);
   assert.match(css, /\.field-proof/);
-  assert.match(css, /\.lead-magnet-section/);
   assert.match(css, /\.trust-bar/);
+  assert.match(css, /\.lead-success/);
+  assert.match(css, /Source Serif 4/);
+  assert.match(css, /Manrope/);
+  assert.doesNotMatch(css, /family=Inter/);
   assert.doesNotMatch(css, /\.interactive-demo:hover/);
+  assert.match(layout, /openGraph/);
+  assert.match(layout, /\/og\.png/);
+  assert.match(layout, /\/favicon\.svg/);
 
   await access(new URL("../public/bilingvo-symbol.png", import.meta.url));
+  await access(new URL("../public/favicon.svg", import.meta.url));
+  await access(new URL("../public/og.png", import.meta.url));
+  await access(new URL("../public/materials/bilingvo-checklist.html", import.meta.url));
+  await access(new URL("../public/materials/bilingvo-sample-ru-zh.txt", import.meta.url));
 });

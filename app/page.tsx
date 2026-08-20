@@ -4,181 +4,183 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-const proof = [
-  { value: "Российская", label: "разработка АО «Агропромцифра»" },
-  { value: "До 100", label: "языков в заявленной конфигурации — нужную пару проверяем на демо", feature: true },
-  { value: "До 2 сек", label: "задержка перевода речи по техническому описанию" },
-];
+const SALES_EMAIL = "sales@agropromcifra.ru";
+const SALES_PHONE = "+7 (495) 260-14-16";
+const SALES_TEL = "+74952601416";
+const PRIVACY_URL = "https://274418.selcdn.ru/cv08300-33250f0d-0664-43fc-9dbf-9d89738d114e/uploads/163212/cec80fde-fdf6-438b-8425-f201fa06c8f4.pdf";
+const ASSET = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-type Utterance = {
-  id: string;
-  atMs: number;
-  lagMs: number;
-  source: string;
-  target: string;
-  partial?: boolean;
+type DemoLang = "EN" | "ZH";
+type FeedCard = { clock: string; source: string; target: string; live: boolean };
+
+const demoScripts: Record<DemoLang, { clock: string; source: string[]; target: string[] }[]> = {
+  EN: [
+    {
+      clock: "10:20",
+      source: ["Мы переходим", "Мы переходим к следующей части доклада."],
+      target: ["We are moving", "We are moving to the next part of the presentation."],
+    },
+    {
+      clock: "10:21",
+      source: ["На экране показаны", "На экране показаны результаты первого этапа."],
+      target: ["The screen shows", "The screen shows the results of the first stage."],
+    },
+    {
+      clock: "10:22",
+      source: ["После сессии", "После сессии можно оценить", "После сессии можно оценить качество перевода."],
+      target: ["After the session", "After the session, you can rate", "After the session, you can rate the translation quality."],
+    },
+  ],
+  ZH: [
+    {
+      clock: "10:20",
+      source: ["Мы переходим", "Мы переходим к следующей части доклада."],
+      target: ["我们进入", "我们进入报告的下一部分。"],
+    },
+    {
+      clock: "10:21",
+      source: ["На экране показаны", "На экране показаны результаты первого этапа."],
+      target: ["屏幕上显示", "屏幕上显示了第一阶段的结果。"],
+    },
+    {
+      clock: "10:22",
+      source: ["После сессии", "После сессии можно оценить", "После сессии можно оценить качество перевода."],
+      target: ["会后可以评估", "会后可以评估翻译质量。"],
+    },
+  ],
 };
 
-const lectureUtterances: Utterance[] = [
-  { id: "u0", atMs: 0, lagMs: 0, source: "Сегодня разберём, где в клетке идёт фотосинтез.", target: "今天我们来看光合作用在细胞中的哪个部位进行。" },
-  { id: "u1", atMs: 400, lagMs: 550, source: "Фотосинтез происходит в хлоропластах при участии хлорофилла.", target: "光合作用在叶绿体中进行，叶绿素参与其中。" },
-  { id: "u2", atMs: 2600, lagMs: 500, source: "Световая фаза запускается на мембранах тилакоидов.", target: "光反应在类囊体膜上启动。" },
-  { id: "u3", atMs: 5200, lagMs: 480, source: "Хлорофилл поглощает свет и запускает цепь переноса электронов.", target: "叶绿素吸收光并启动电子传递链。" },
-  { id: "u4", atMs: 7800, lagMs: 520, partial: true, source: "Дальше углерод фиксируется уже в цикле Кальвина.", target: "接下来碳在卡尔文循环中被固定。" },
-  { id: "u5", atMs: 10200, lagMs: 450, source: "Этот слайд как раз про темновую фазу — следите за схемой.", target: "这页正是暗反应，请看示意图。" },
-];
-
-const lectureSlides = [
-  { page: 4, of: 12, title: "光合作用在叶绿体中进行", caption: "Слайд, который видит слушатель" },
-  { page: 5, of: 12, title: "卡尔文循环", caption: "Слайд сменился вместе с речью" },
-];
-
-const CYCLE_MS = 12000;
-const SLIDE_AT_MS = 9000;
-const PARTIAL_MS = 350;
-
-type VisiblePair = {
-  instanceId: string;
-  source: string;
-  showTarget: boolean;
-  displayTarget: string;
-};
-
-function pairsAt(elapsed: number): VisiblePair[] {
-  const out: VisiblePair[] = [];
-  const endCycle = Math.floor(elapsed / CYCLE_MS);
-  const startCycle = Math.max(0, endCycle - 1);
-  for (let cycle = startCycle; cycle <= endCycle; cycle += 1) {
-    const local = elapsed - cycle * CYCLE_MS;
-    for (const utterance of lectureUtterances) {
-      if (utterance.atMs > local) continue;
-      const showTarget = local >= utterance.atMs + utterance.lagMs;
-      let displayTarget = utterance.target;
-      if (utterance.partial && showTarget && local < utterance.atMs + utterance.lagMs + PARTIAL_MS) {
-        displayTarget = `${utterance.target.slice(0, Math.max(4, utterance.target.length - 3))}…`;
-      }
-      out.push({
-        instanceId: `${cycle}-${utterance.id}`,
-        source: utterance.source,
-        showTarget,
-        displayTarget,
-      });
-    }
-  }
-  return out.slice(-3);
+function previewCards(lang: DemoLang): FeedCard[] {
+  return demoScripts[lang].slice(0, 2).map((pair) => ({
+    clock: pair.clock,
+    source: pair.source[pair.source.length - 1],
+    target: pair.target[pair.target.length - 1],
+    live: false,
+  }));
 }
 
-function slideAt(elapsed: number) {
-  return elapsed % CYCLE_MS >= SLIDE_AT_MS ? 1 : 0;
-}
-
-const staticPairs = lectureUtterances.slice(0, 3).map((utterance) => ({
-  instanceId: `static-${utterance.id}`,
-  source: utterance.source,
-  showTarget: true,
-  displayTarget: utterance.target,
-}));
-
-const lifecycle = [
-  { phase: "До начала", tone: "mint", title: "Готовим сеанс", points: ["Языки и термины лекции или доклада", "Как зал зайдёт: ссылка или QR-код", "Где будут храниться речь и слайды"] },
-  { phase: "Во время", tone: "night", title: "Переводим, пока говорят", points: ["Живой перевод речи", "Слайд на языке слушателя", "Текст и голос в браузере"] },
-  { phase: "После", tone: "copper", title: "Собираем результаты", points: ["Двуязычный текст выступления", "Слайды и переводы", "Доступ к материалам сеанса"] },
-];
-
-const fieldProof = [
-  { value: "77", label: "студентов участвовали в учебных сессиях" },
-  { value: "4", label: "сессии прошли на двух площадках" },
-  { value: "6", label: "языков проверяли в аудиториях" },
-  { value: "3", label: "дисциплины со специальной терминологией" },
-];
-
-const currentWays = [
-  { title: "Переводчик в телефоне", text: "Переводит отдельный фрагмент. Пока слушатель читает результат, выступление уже ушло дальше." },
-  { title: "Слайды отдельно от речи", text: "Переведённая схема и объяснение приходят в разное время. Связь между ними приходится восстанавливать самому." },
-  { title: "Отдельный контур на каждый язык", text: "С ростом числа языков растут число специалистов, координация и требования к оборудованию площадки." },
-];
-
-const launchNeeds = [
-  { title: "Сценарий", text: "Дата, формат, ожидаемое число слушателей и нужные языки." },
-  { title: "Звук", text: "Сигнал микрофона, микшера или трансляции — способ подключения согласуем с площадкой." },
-  { title: "Материалы", text: "Презентация и список специальных терминов, если их нужно подготовить заранее." },
-  { title: "Размещение", text: "Вместе с IT и ИБ определяем, где обрабатываются и хранятся речь, слайды и перевод." },
+const magnetInside = [
+  { icon: "list", title: "Чек-лист площадки", text: "Что согласовать до запуска: звук, доступ, языки и вопросы к IT." },
+  { icon: "doc", title: "Образец перевода", text: "Исходная речь и перевод рядом, чтобы оценить формат." },
+  { icon: "layers", title: "Речь и материалы", text: "Перевод речи, материалы выступления, текст и звук — в одном подключении." },
+  { icon: "qr", title: "Вход по QR", text: "Слушатель открывает браузер на телефоне или ноутбуке. Приложение не нужно." },
+  { icon: "shield", title: "Размещение данных", text: "Систему можно поставить у заказчика." },
+  { icon: "play", title: "Показ на вашем мероприятии", text: "Проверяем языки, звук и термины, затем считаем стоимость." },
 ];
 
 const bundle = [
-  { title: "Перевод", lead: "Живая речь", text: "Слушатель слышит перевод того, что говорят с кафедры или со сцены. Выступающий ничего не переделывает." },
-  { title: "Слайды", lead: "Тот же экран", text: "Слайд меняется вместе с речью. Не нужно фотографировать доску и ждать, пока схема доедет в переводчик." },
-  { title: "Текст", lead: "Можно читать", text: "Перевод идёт строкой на телефоне или ноутбуке. Удобно, если зал шумный или язык на слух тяжёлый." },
-  { title: "Голос", lead: "Можно слушать", text: "Наушники с телефона. Кабины и раздатчик на каждое кресло не нужны." },
+  { title: "Речь", lead: "Во время выступления", text: "Синхронный перевод речи. Новую бригаду на каждый язык не набираем." },
+  { title: "Материалы", lead: "На том же языке", text: "Материалы выступления идут на языке участника и меняются вместе с докладом." },
+  { title: "Текст", lead: "Субтитры", text: "Перевод можно читать с экрана, а не только слушать." },
+  { title: "Аудио", lead: "Голос", text: "Перевод слушают со своего устройства. Кабины на группу не ставим." },
+];
+
+const currentWays = [
+  { title: "Бригада переводчиков", text: "На каждый новый язык нужны люди, смена и отдельная смета." },
+  { title: "Кабины на площадке", text: "Техника и стоимость растут вместе с числом языковых групп." },
+  { title: "Переводчик в телефоне", text: "Участник сам переводит фразу и отстаёт от доклада." },
+  { title: "Субтитры без материалов", text: "Речь уже на нужном языке, а материалы на экране — нет." },
 ];
 
 const audiences = [
-  { title: "Образовательные учреждения", text: "Когда иностранные студенты учатся на русском, помочь им понимать профессиональную речь и слайды в общем потоке — без отдельной версии каждой лекции." },
-  { title: "Организаторы конференций и форумов", text: "Когда спикеры и гости говорят на разных языках, провести многоязычную сессию без установки приложений и кабин на каждый язык." },
-  { title: "Корпорации", text: "Когда международная команда собирается на встречу, обучение или презентацию, дать всем одинаковый доступ к речи и материалам." },
-  { title: "Государственные и отраслевые площадки", text: "Когда в обсуждении участвуют делегации и эксперты из разных стран, обеспечить перевод и сохранить материалы в согласованном контуре." },
+  { icon: "building", title: "Бизнес", text: "Совещания, советы директоров и встречи с клиентами на нескольких языках." },
+  { icon: "hands", title: "Ассоциации", text: "Съезды, форумы и рабочие группы без кабин на каждую делегацию." },
+  { icon: "gov", title: "Госучреждения", text: "Очные и гибридные мероприятия. Данные можно оставить у заказчика." },
+  { icon: "edu", title: "Образование", text: "Лекции и конференции: речь и материалы на языке участника." },
+  { icon: "event", title: "Мероприятия", text: "Пленарные сессии, трансляции и смешанный зал. Один перевод на всех." },
+  { icon: "all", title: "Все сценарии", text: "От небольшой встречи до большой конференции." },
 ];
 
-const roleJobs = [
-  { role: "Слушателю", title: "Следить за выступлением на своём языке", text: "Речь, перевод и нужный слайд приходят в одном потоке. Не нужно переводить отдельные фразы и терять следующую часть выступления.", points: ["выбрать язык", "читать или слушать", "открыть с телефона или ноутбука"] },
-  { role: "Организатору", title: "Собрать несколько языков в одной сессии", text: "Одна ссылка или QR-код для зала, онлайн-трансляции и гибридного формата. Языки и доступ настраиваются до начала.", points: ["один сеанс для площадки", "речь и слайды синхронно", "материалы после события"] },
-  { role: "Спикеру", title: "Выступать в привычном формате", text: "Спикер говорит и меняет слайды как обычно. Отдельную презентацию для каждой языковой группы готовить не требуется.", points: ["обычный микрофон", "PDF-презентация", "без управления переводом"] },
-  { role: "IT и ИБ", title: "Разместить решение в согласованном контуре", text: "Архитектуру, хранение речи и материалов согласуем до запуска. При необходимости систему можно развернуть на оборудовании заказчика.", points: ["on-premise-размещение", "доступ через браузер", "согласование хранения данных"] },
+const tilePaths: Record<string, string> = {
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  doc: "M7 4h7l5 5v11H7V4Zm7 0v5h5",
+  layers: "M12 4 4 8l8 4 8-4-8-4Zm-8 8 8 4 8-4M4 16l8 4 8-4",
+  qr: "M5 5h6v6H5V5Zm8 0h6v6h-6V5ZM5 13h6v6H5v-6Zm10 2h2v2h-2v-2Zm-2 4h6",
+  shield: "M12 3 5 6v6c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6l-7-3Z",
+  play: "M8 6v12l10-6L8 6Z",
+  building: "M4 20h16M6 20V6h12v14M10 10h.01M14 10h.01M10 14h.01M14 14h.01",
+  hands: "M8 12h3l2-3 2 5 2-2h3M5 20h14",
+  gov: "M4 10h16M6 10v10M18 10v10M4 20h16M12 4l8 6H4l8-6Z",
+  edu: "M3 9l9-5 9 5-9 5-9-5Zm4 6.5V14l5 2.8 5-2.8v1.5L12 20l-5-2.5Z",
+  event: "M5 8h14v11H5V8Zm0 0V6h14v2M9 4v4M15 4v4",
+};
+
+function TileIcon({ name }: { name: string }) {
+  return (
+    <span className="tile-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={tilePaths[name] || tilePaths.list} />
+      </svg>
+    </span>
+  );
+}
+
+const whyPoints = [
+  { step: "01", title: "Дешевле команды переводчиков", text: "Новый язык не требует новой бригады и кабин. Достаточно одного подключения: речь, материалы, текст и звук." },
+  { step: "02", title: "Перевод речи и материалов", text: "Участник слышит перевод и видит материалы выступления на одном языке, в одно время." },
+  { step: "03", title: "Более 100 языков", text: "Языки подбираем под программу. Нужные пары и термины проверяем на показе." },
+  { step: "04", title: "Без приложения и без кабин", text: "Зал входит по QR или ссылке в браузере. Площадку не перестраиваем." },
+  { step: "05", title: "Российская разработка", text: "Продукт АО «Агропромцифра». Включён в реестр отечественного ПО Минцифры." },
+  { step: "06", title: "Размещение у заказчика", text: "Если чужое облако не подходит, систему ставим у вас." },
+];
+
+const pipeline = [
+  { step: "01", title: "Звук зала", text: "Берём звук с микрофона, микшера или трансляции. Выступление не перестраиваем." },
+  { step: "02", title: "Перевод во время речи", text: "Участник слышит выступление и видит материалы на выбранном языке." },
+  { step: "03", title: "Вход без приложения", text: "Зал входит по QR или ссылке. Хватает браузера на телефоне, планшете или ноутбуке." },
+  { step: "04", title: "Согласование с IT", text: "До запуска договариваемся, где обрабатываются данные. Систему можно поставить у заказчика." },
+];
+
+const launchNeeds = [
+  { title: "Сценарий", text: "Дата, формат, число участников и языки программы." },
+  { title: "Звук площадки", text: "Микрофон, микшер или трансляция. Подключение согласуем с технической службой." },
+  { title: "Материалы", text: "Файлы выступления и список терминов, если их нужно закрепить заранее." },
+  { title: "Размещение", text: "С IT договариваемся, где будут речь, материалы и перевод. При необходимости ставим систему у вас." },
+];
+
+const afterClick = [
+  { step: "01", title: "Языки, материалы и дата показа" },
+  { step: "02", title: "Уточним площадку и звук" },
+  { step: "03", title: "Показ на отрывке вашего выступления" },
+];
+
+const demoBenefits = [
+  "перевод речи и материалов на отрывке вашего выступления",
+  "вход в браузере, без установки",
+  "языки вашей программы",
+  "подключение к звуку зала, без кабин",
+  "при необходимости — размещение у заказчика",
+  "чек-лист подготовки до показа",
 ];
 
 const faqs = [
-  { q: "Сколько это стоит?", a: "Сначала показываем работу на ваших материалах. Затем рассчитываем конфигурацию: языки, длительность, зал или аудитория, способ размещения. Речь, слайды, текст и голос входят в один сеанс." },
-  { q: "Для каких форматов это подходит?", a: "Для лекции, семинара, конференции, трансляции и смешанного зала. Выступающий работает как обычно. Слушатель читает или слушает перевод и видит слайды на своём языке." },
-  { q: "Как слушатель подключается?", a: "По ссылке или QR-коду, с телефона, планшета или ноутбука. Программу ставить не нужно. Можно читать текст и слушать голос." },
-  { q: "Какие языки вы поддерживаете?", a: "Состав языков подбираем под зал. На живых занятиях уже проверяли шесть языков в одной аудитории, в том числе английский, китайский, французский." },
-  { q: "Насколько точный перевод?", a: "Систему дообучали на учебных лекциях со своей терминологией. Слайд идёт вместе с речью, чтобы не терялась схема и термин на экране. Точность на вашем предмете или докладе проверяем на показе." },
-  { q: "Нужны ли Zoom, кабины или отдельное приложение?", a: "Нет. Берём звук с площадки и слайды. Слушатель входит через браузер. Кабины на каждый язык не собираем." },
-  { q: "Где обрабатываются данные?", a: "Систему можно поставить у вас, а не в чужом облаке. Как хранить речь, слайды и перевод, согласуем с IT и службой безопасности до запуска." },
-  { q: "Студенты перестанут учить русский?", a: "Нет. Билингво помогает понять сложную лекцию, а не заменяет язык. Студент по-прежнему слышит русскую речь и рядом видит перевод." },
+  { q: "Сколько это стоит?", a: "Сначала показ на ваших материалах. Затем считаем стоимость по языкам, длительности, залу и размещению данных. Бригаду переводчиков и кабины на каждый язык в смету не закладываем." },
+  { q: "Для каких форматов это подходит?", a: "Конференция, форум, совещание, лекция, трансляция, смешанный зал. Участник читает или слушает перевод и видит материалы на своём языке." },
+  { q: "Как слушатель подключается?", a: "По ссылке или QR, с телефона, планшета или ноутбука. Приложение ставить не нужно." },
+  { q: "Какие языки вы поддерживаете?", a: "Более 100 языков. Языки подбираем под программу и проверяем нужные пары на показе." },
+  { q: "Насколько точный перевод?", a: "Систему дообучали на лексике выступлений. Пока спикер говорит, материалы тоже переводятся. Точность на вашей программе проверяем на показе." },
+  { q: "Нужны ли Zoom, кабины или приложение?", a: "Нет. Берём звук и материалы с площадки. Участник входит через браузер." },
+  { q: "Где обрабатываются данные?", a: "Размещение согласуем с IT до запуска. Систему можно поставить у заказчика, а не в чужом облаке." },
+  { q: "Студенты перестанут учить русский?", a: "Нет. Билингво помогает следить за предметом и не заменяет изучение языка. Студент слышит исходную речь и рядом видит перевод." },
+  { q: "Что будет после заявки?", a: "Уточним языки, звук и формат. Затем согласуем показ на вашей программе." },
+  { q: "У меня другой вопрос?", a: `Напишите на ${SALES_EMAIL} или позвоните ${SALES_PHONE}.` },
 ];
 
 export default function Home() {
-  const [theme, setTheme] = useState<"living" | "copper">("living");
   const [leadMode, setLeadMode] = useState<"demo" | "materials" | null>(null);
-  const [bundleTab, setBundleTab] = useState(0);
-  const [roleTab, setRoleTab] = useState(0);
-  const [pairs, setPairs] = useState<VisiblePair[]>(() => pairsAt(0));
-  const currentBundle = bundle[bundleTab];
-  const currentRole = roleJobs[roleTab];
-  const [slideIndex, setSlideIndex] = useState(0);
-  const currentSlide = lectureSlides[slideIndex];
+  const [leadSent, setLeadSent] = useState(false);
+  const [magnetSent, setMagnetSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [heroSent, setHeroSent] = useState(false);
+  const [demoLang, setDemoLang] = useState<DemoLang>("EN");
+  const [demoPlaying, setDemoPlaying] = useState(true);
+  const [feedCards, setFeedCards] = useState<FeedCard[]>(() => previewCards("EN"));
   const demoOpen = leadMode !== null;
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      const reducedTimer = window.setTimeout(() => {
-        setPairs(staticPairs);
-        setSlideIndex(1);
-      }, 0);
-      return () => window.clearTimeout(reducedTimer);
-    }
-
-    let elapsed = 0;
-    let last = performance.now();
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      if (demoOpen || document.hidden) {
-        last = now;
-        return;
-      }
-      elapsed += now - last;
-      last = now;
-      setPairs(pairsAt(elapsed));
-      setSlideIndex(slideAt(elapsed));
-    }, 100);
-
-    return () => window.clearInterval(timer);
-  }, [demoOpen]);
+    setLeadSent(false);
+    setSending(false);
+  }, [leadMode]);
 
   useEffect(() => {
     if (!demoOpen) return;
@@ -188,213 +190,496 @@ export default function Home() {
     return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", close); };
   }, [demoOpen]);
 
-  function submitDemo(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!demoPlaying) {
+      setFeedCards(previewCards(demoLang));
+      return;
+    }
+
+    const script = demoScripts[demoLang];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setFeedCards(script.map((pair, index) => ({
+        clock: pair.clock,
+        source: pair.source[pair.source.length - 1],
+        target: pair.target[pair.target.length - 1],
+        live: index === script.length - 1,
+      })));
+      return;
+    }
+
+    const timeouts: number[] = [];
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>((resolve) => {
+      timeouts.push(window.setTimeout(resolve, ms));
+    });
+    const dwell = (text: string) => 380 + Math.min(text.length, 52) * 24;
+
+    const play = async () => {
+      while (!cancelled) {
+        setFeedCards([]);
+        for (const [pairIndex, pair] of script.entries()) {
+          if (cancelled) return;
+          for (let step = 0; step < pair.source.length; step += 1) {
+            if (cancelled) return;
+            const source = pair.source[step];
+            const target = step === 0 ? "" : pair.target[Math.min(step - 1, pair.target.length - 1)];
+            setFeedCards((prev) => {
+              const kept = prev.filter((card) => card.clock !== pair.clock).map((card) => ({ ...card, live: false }));
+              return [...kept, { clock: pair.clock, source, target, live: true }];
+            });
+            await wait(dwell(source));
+          }
+          if (cancelled) return;
+          setFeedCards((prev) => prev.map((card) => (
+            card.clock === pair.clock
+              ? { ...card, source: pair.source[pair.source.length - 1], target: pair.target[pair.target.length - 1], live: false }
+              : card
+          )));
+          await wait(pairIndex === script.length - 1 ? 1400 : 640);
+        }
+      }
+    };
+
+    void play();
+    return () => {
+      cancelled = true;
+      timeouts.forEach((id) => window.clearTimeout(id));
+    };
+  }, [demoPlaying, demoLang]);
+
+  async function submitDemo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const kind = String(data.get("kind") || (leadMode === "materials" ? "materials" : "demo"));
+    const source = String(data.get("source") || "");
+    const payload = {
+      kind,
+      name: String(data.get("name") || ""),
+      organization: String(data.get("organization") || ""),
+      contact: String(data.get("contact") || ""),
+      scenario: String(data.get("scenario") || ""),
+      languages: String(data.get("languages") || ""),
+      date: String(data.get("date") || ""),
+      details: String(data.get("details") || ""),
+    };
     const body = [
-      `Имя: ${data.get("name")}`,
-      `Организация: ${data.get("organization")}`,
-      `Контакт: ${data.get("contact")}`,
-      `Сценарий: ${data.get("scenario")}`,
-      `Языки: ${data.get("languages")}`,
-      `Ориентировочная дата: ${data.get("date") || "не указана"}`,
-      `Комментарий: ${data.get("details") || "не указан"}`,
+      `Имя: ${payload.name}`,
+      `Организация: ${payload.organization}`,
+      `Контакт: ${payload.contact}`,
+      `Сценарий: ${payload.scenario}`,
+      `Языки: ${payload.languages}`,
+      `Ориентировочная дата: ${payload.date || "не указана"}`,
+      `Комментарий: ${payload.details || "не указан"}`,
     ].join("\n");
-    const subject = leadMode === "materials" ? "Запрос примера материалов Билингво" : "Заказать звонок по Билингво";
-    window.location.href = `mailto:info@agropromcifra.ru?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const subject = kind === "materials" ? "Запрос примера материалов Билингво" : "Заказать звонок по Билингво";
+    const mailto = `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    setSending(true);
+    try {
+      const response = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => ({ delivered: false }));
+      if (response.ok && result.delivered) {
+        if (kind === "materials" && !leadMode) setMagnetSent(true);
+        else if (source === "hero") setHeroSent(true);
+        else setLeadSent(true);
+        return;
+      }
+    } catch {
+      /* fallback below */
+    } finally {
+      setSending(false);
+    }
+
+    window.location.href = mailto;
+    if (kind === "materials" && !leadMode) setMagnetSent(true);
+    else if (source === "hero") setHeroSent(true);
+    else setLeadSent(true);
   }
 
   return (
     <main>
+      <a className="skip-link" href="#top">К содержанию</a>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="Билингво — на главную"><img className="brand-logo-mark" src="/bilingvo-symbol.png" alt="" /><span>Билингво</span></a>
-        <nav aria-label="Навигация по странице"><a href="#scenarios">Для кого</a><a href="#bundle">Решения</a><a href="#questions">Вопросы</a></nav>
-        <button className="button button-small header-cta" type="button" onClick={() => setLeadMode("demo")}>Заказать звонок</button>
-        <button className="theme-toggle" type="button" onClick={() => setTheme(theme === "living" ? "copper" : "living")} aria-label="Переключить цветовую тему">
-          <span className={`theme-dot theme-dot-living ${theme === "living" ? "active" : ""}`} />
-          <span className={`theme-dot theme-dot-copper ${theme === "copper" ? "active" : ""}`} />
-          <b>{theme === "living" ? "Тёплый акцент" : "Базовая"}</b>
-        </button>
+        <a className="brand" href="#top" aria-label="Билингво — на главную"><img className="brand-logo-mark" src={`${ASSET}/bilingvo-symbol.png`} alt="" /><span>Билингво</span></a>
+        <nav aria-label="Навигация по странице">
+          <a href="#how">Как это работает</a>
+          <a href="#product">Что входит</a>
+          <a href="#materials">Материалы</a>
+          <a href="#questions">Вопросы</a>
+        </nav>
+        <button className="button button-small header-cta" type="button" onClick={() => setLeadMode("demo")}>Показать демо</button>
       </header>
 
       <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="context-line">Для лекций, конференций и деловых мероприятий</p>
-          <h1>Спикер говорит.<br /><em>Слушатели понимают.</em></h1>
-          <p className="hero-text">Билингво — система синхронного перевода речи и материалов. Каждый слушатель выбирает язык и подключается через браузер, а решение можно развернуть в контуре организации.</p>
-          <div className="hero-actions">
-            <button className="button" type="button" onClick={() => setLeadMode("demo")}>Заказать звонок <span aria-hidden="true">↗</span></button>
+        <div className="wrap hero-layout">
+          <div className="hero-copy">
+            <p className="context-line">Для лекции, конференции и делового мероприятия</p>
+            <h1>Каждый участник слышит выступление <em>на своём языке.</em></h1>
+            <p className="hero-text">Участник слышит перевод и видит материалы на своём языке. Бригаду переводчиков и кабины не ставим.</p>
+            {heroSent ? (
+              <div className="lead-success hero-success">
+                <h3>Заявка отправлена</h3>
+                <p>Напишем вам · {SALES_PHONE}</p>
+              </div>
+            ) : (
+              <form className="hero-form" onSubmit={submitDemo}>
+                <input type="hidden" name="kind" value="demo" />
+                <input type="hidden" name="source" value="hero" />
+                <input type="hidden" name="scenario" value="Лекция или конференция" />
+                <label>Организация<input name="organization" autoComplete="organization" required placeholder="Компания или площадка" /></label>
+                <label>Телефон или почта<input name="contact" autoComplete="email" required placeholder="Как с вами связаться" /></label>
+                <button className="button" type="submit" disabled={sending}>{sending ? "Отправляем…" : "Показать демо"}</button>
+                <label className="consent"><input name="consent" type="checkbox" required /><span>Соглашаюсь на <a href={PRIVACY_URL} target="_blank" rel="noreferrer">обработку персональных данных</a></span></label>
+              </form>
+            )}
           </div>
-          <p className="hero-note">Без установки. Телефон, планшет или ноутбук.</p>
-        </div>
 
-        <section className="translation-demo" aria-label="Демонстрация синхронного перевода">
-          <button className="demo-hit-area" type="button" onClick={() => setLeadMode("demo")}><span className="sr-only">Открыть форму и заказать звонок</span></button>
-          <div className="demo-topbar"><span className="live"><i /> Идёт перевод</span><span>Биохимия растений · занятие 3</span></div>
-          <div className="demo-slide">
-            <div>
-              <span className="caption">Слайд меняется вместе с речью · {currentSlide.page} из {currentSlide.of}</span>
-              <strong>{currentSlide.title}</strong>
-              <small>{currentSlide.caption}</small>
+          <section className="translation-demo" aria-label="Демонстрация синхронного перевода">
+            <div className="product-frame">
+              <div className="phone-shell phone-device">
+                <span className="phone-speaker" aria-hidden="true" />
+                <div className="phone-screen">
+                  <div className="demo-chrome">
+                    <div className="demo-topbar">
+                      <strong>Билингво</strong>
+                    </div>
+                    <p className="phone-session"><span className="live" aria-hidden="true"><i /></span>Перевод идёт · Русский</p>
+                  </div>
+                  <div className="demo-stream">
+                    <div className="demo-feed">
+                      {feedCards.map((card) => (
+                        <article className={`demo-pair${card.live ? " is-live" : ""}`} key={card.clock}>
+                          <span className="caption">Original · Translation</span>
+                          <p className="demo-source">{card.source}</p>
+                          {card.target ? <p className="demo-target">{card.target}</p> : <p className="demo-target demo-target-pending" />}
+                          <time>{card.clock}</time>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="demo-footer">
+                    <label className="demo-lang-label">
+                      <span className="visually-hidden">Язык перевода</span>
+                      <select className="demo-lang" value={demoLang} onChange={(event) => { setDemoLang(event.target.value as DemoLang); setDemoPlaying(true); }}>
+                        <option value="EN">English · EN</option>
+                        <option value="ZH">中文 · ZH</option>
+                      </select>
+                    </label>
+                    <button className="phone-play" type="button" aria-pressed={demoPlaying} aria-label={demoPlaying ? "Остановить демо" : "Смотреть демо перевода"} onClick={() => setDemoPlaying((playing) => !playing)}>
+                      {demoPlaying ? (
+                        <span className="wave" data-active>{[10, 16, 22, 14, 18].map((height, i) => <span key={i} style={{ height }} />)}</span>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="wave active-wave" aria-hidden="true">{[14, 22, 32, 42, 36, 52, 34, 44, 28, 20, 12].map((height, i) => <span key={i} style={{ height, animationDelay: `${i * 70}ms` }} />)}</div>
+          </section>
+        </div>
+      </section>
+
+      <section className="proof-strip" aria-label="О продукте">
+        <div className="wrap">
+          <ul className="trust-bar">
+            <li><strong>100+</strong><span>языков перевода</span></li>
+            <li><strong>Синхронный перевод</strong><span>во время выступления</span></li>
+            <li><strong>Российская разработка</strong><span>в реестре отечественного ПО</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="section pipeline-section" id="how" aria-labelledby="pipeline-title">
+        <div className="wrap">
+          <div className="section-heading">
+            <p className="context-line">Как это работает</p>
+            <h2 id="pipeline-title">Билингво берёт звук с площадки</h2>
+            <p>Слушатели открывают перевод в браузере. Приложение ставить не нужно, кабины тоже не нужны.</p>
           </div>
-          <div className="demo-stream" aria-hidden="true">
-            {pairs.map((pair) => (
-              <article className="demo-pair" key={pair.instanceId}>
-                <span className="caption">Спикер · русский</span>
-                <p className="demo-source">{pair.source}</p>
-                {pair.showTarget ? (
-                  <>
-                    <span className="caption">Перевод · китайский</span>
-                    <p className="demo-target">{pair.displayTarget}</p>
-                  </>
-                ) : null}
-              </article>
-            ))}
+          <div className="pipeline-grid">{pipeline.map((item) => (
+            <article key={item.step}>
+              <span>{item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}          </div>
+        </div>
+      </section>
+
+      <section className="section bundle-section" id="product">
+        <div className="wrap">
+          <div className="section-heading">
+            <p className="context-line">Что входит в перевод</p>
+            <h2>Речь, материалы, текст и голос работают <em>вместе</em></h2>
+            <p>Вместо отдельных сервисов, бригады переводчиков и кабин на каждый язык — одно подключение.</p>
           </div>
-          <div className="demo-footer"><span>RU → 中文</span><span>Так видит слушатель</span></div>
-          <button className="button demo-cta" type="button" onClick={() => setLeadMode("demo")}>Заказать звонок <span aria-hidden="true">↗</span></button>
-        </section>
-      </section>
-
-      <section className="proof-strip" aria-label="Что уже проверяли на занятиях">
-        <div className="proof-grid">{proof.map((item) => <div className={`proof-item${item.feature ? " proof-item-feature" : ""}`} key={item.value + item.label}><strong>{item.value}</strong><span>{item.label}</span></div>)}</div>
-        <ul className="trust-bar" aria-label="Чем это отличается">
-          <li>Речь и слайды вместе</li>
-          <li>Браузер, без установки</li>
-          <li>6 языков проверены на учебных сессиях</li>
-          <li>2 вуза и 4 учебные сессии</li>
-        </ul>
-        <small>Возможности по числу языков и задержке приведены по техническим материалам UniLecture. Для конкретного сценария проверяем языковую пару, звук и терминологию на демонстрации.</small>
-      </section>
-
-      <section className="partners-section" aria-labelledby="partners-title">
-        <div className="partners-heading">
-          <p className="context-line">Где проходили учебные апробации</p>
-          <h2 id="partners-title">Две площадки. Четыре учебные сессии.</h2>
-          <p>Три последовательные сессии прошли в Тимирязевской академии, одна — в ГУЗ. Преподаватели вели занятия в привычном формате.</p>
-        </div>
-        <div className="partner-grid">
-          <a className="partner-card" href="https://www.timacad.ru" target="_blank" rel="noreferrer"><span className="partner-mark partner-mark-tim">Т</span><span className="partner-name"><strong>РГАУ–МСХА</strong><span>имени К. А. Тимирязева</span></span><small>Лекции проходили здесь</small></a>
-          <a className="partner-card" href="https://guz.ru" target="_blank" rel="noreferrer"><span className="partner-mark partner-mark-guz">ГУЗ</span><span className="partner-name"><strong>ГУЗ</strong><span>Государственный университет по землеустройству</span></span><small>Учебная апробация проходила здесь</small></a>
-        </div>
-        <div className="field-proof" aria-label="Результаты учебных сессий">{fieldProof.map((item) => <div key={item.value + item.label}><strong>{item.value}</strong><span>{item.label}</span></div>)}</div>
-      </section>
-
-      <section className="section contrast-section" aria-labelledby="contrast-title">
-        <div className="contrast-copy">
-          <p className="context-line">Когда перевод живёт отдельно</p>
-          <h2 id="contrast-title">Слушатель сам собирает смысл из речи, терминов и слайдов.</h2>
-          <p>Обычный переводчик в телефоне помогает с одной фразой, но не держит ход выступления. На лекции и конференции важен не отдельный перевод, а связный контекст.</p>
-        </div>
-        <div className="contrast-board">
-          <div className="current-way-list">{currentWays.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
-          <article className="bilingvo-way">
-            <span>Билингво</span>
-            <h3>Речь и соответствующий материал идут в одном потоке.</h3>
-            <ul><li>одна ссылка или QR-код для зала;</li><li>каждый слушатель выбирает свой язык;</li><li>слайд меняется вместе с речью;</li><li>перевод можно читать или слушать.</li></ul>
-          </article>
+          <div className="bundle-grid">{bundle.map((item) => (
+            <article className="bundle-card" key={item.title}>
+              <span>{item.lead}</span>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}          </div>
         </div>
       </section>
 
-      <section className="section lifecycle-section">
-        <div className="section-heading split-heading"><div><p className="context-line">Больше, чем перевод в моменте</p><h2>Один поток контента<br />до, во время и после</h2></div><p>Готовим языки и материалы, ведём перевод речи и слайдов, пока говорят, и сохраняем результаты после события.</p></div>
-        <div className="lifecycle-grid">{lifecycle.map((item) => (
-          <article className={`lifecycle-card tone-${item.tone}`} key={item.phase}>
-            <div className="lifecycle-visual" aria-hidden="true"><span>{item.phase}</span></div>
-            <h3>{item.title}</h3>
-            <ul>{item.points.map((point) => <li key={point}>{point}</li>)}</ul>
-          </article>
-        ))}</div>
-        <ul className="compliance-bar" aria-label="Как устроен контур">
-          <li>Речь и слайды вместе</li>
-          <li>Браузер, без установки</li>
-          <li>Можно поставить у вас</li>
-          <li>Без кабин на каждый язык</li>
-        </ul>
+      <section className="section why-section" aria-labelledby="why-title">
+        <div className="wrap">
+          <div className="section-heading">
+            <p className="context-line">Для организатора</p>
+            <h2 id="why-title">Почему выбирают Билингво</h2>
+            <p>Для конференции, совещания, лекции и трансляции. Дешевле бригады переводчиков, без кабин.</p>
+          </div>
+          <div className="why-grid">{whyPoints.map((item) => (
+            <article key={item.title}>
+              <span>{item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}</div>
+        </div>
       </section>
 
-      <section className="section bundle-section" id="bundle">
-        <div className="section-heading centered">
-          <p className="context-line">Один сеанс — четыре результата</p>
-          <h2>Речь, слайды, текст и голос работают вместе</h2>
-          <p>Не нужно собирать четыре отдельных сервиса. Слушатель видит речь и тот слайд, о котором сейчас говорят, и сам выбирает — читать или слушать.</p>
+      <section className="section compare-section" aria-labelledby="compare-title">
+        <div className="wrap">
+          <div className="compare-copy">
+            <p className="context-line">Как обычно переводят зал</p>
+            <h2 id="compare-title">Фраза в телефоне, материалы на экране. Это ещё не перевод зала.</h2>
+            <p>С каждым новым языком растут бригада, кабины и смета. Речь уже переведена, а материалы на экране ещё нет.</p>
+          </div>
+          <div className="compare-board">
+            <div className="current-way-list">{currentWays.map((item) => (
+              <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>
+            ))}</div>
+            <article className="bilingvo-way">
+              <span>Билингво</span>
+              <h3>Речь, материалы и звук — <em>в одном подключении.</em></h3>
+              <ul>
+                <li>QR или ссылка для всего зала</li>
+                <li>языки программы без новой бригады</li>
+                <li>материалы выступления на том же языке, что и речь</li>
+                <li>перевод можно читать или слушать</li>
+              </ul>
+              <p className="pain-bridge">Одно подключение вместо бригады, кабин и отдельных файлов.</p>
+            </article>
+          </div>
         </div>
-        <div className="bundle-tabs" role="tablist" aria-label="Что входит в сеанс">
-          {bundle.map((item, index) => (
-            <button className={index === bundleTab ? "is-active" : ""} type="button" role="tab" aria-selected={index === bundleTab} key={item.title} onClick={() => setBundleTab(index)}>{item.title}</button>
-          ))}
-        </div>
-        <article className="bundle-panel">
-          <span>{currentBundle.lead}</span>
-          <h3>{currentBundle.title}</h3>
-          <p>{currentBundle.text}</p>
-        </article>
       </section>
 
       <section className="section audience-section" id="scenarios">
-        <div className="section-heading centered">
-          <p className="context-line">Для каких организаций</p>
-          <h2>Когда в одной аудитории звучат разные языки</h2>
-          <p>Четыре сценария, в которых Билингво помогает провести лекцию, встречу или событие без отдельного языкового контура для каждой группы.</p>
+        <div className="wrap audience-layout">
+          <div className="audience-copy">
+            <p className="context-line">Для кого</p>
+            <h2>Для совещания, лекции и большой конференции</h2>
+            <p>Один способ перевода: и для короткой встречи, и для большого зала.</p>
+          </div>
+          <div className="audience-grid">{audiences.map((item) => (
+            <article className="audience-card" key={item.title}>
+              <TileIcon name={item.icon} />
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}</div>
         </div>
-        <div className="audience-grid">{audiences.map((item) => <article className="audience-card" key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
       </section>
 
       <section className="section language-context-section" aria-labelledby="language-context-title">
-        <div className="language-stat"><strong>35%</strong><span>иностранных студентов назвали языковой барьер и сложность изучения русского одной из самых трудных сторон пребывания в России</span></div>
-        <div className="language-context-copy"><p className="context-line">Русский остаётся языком обучения</p><h2 id="language-context-title">Содержание лекции не должно теряться, пока язык ещё развивается.</h2><p>Билингво не заменяет изучение русского. Студент слышит исходную речь и одновременно видит перевод, чтобы следить за предметом и профессиональными терминами в темпе занятия.</p><a href="https://b1.ru/local/assets/surveys/b1-asi-foreign-students-tourism-survey-july-2025.pdf" target="_blank" rel="noreferrer">Исследование Б1 и АСИ, 2025 ↗</a></div>
+        <div className="wrap language-context-inner">
+          <div className="language-stat"><strong>35%</strong><span>иностранных студентов назвали языковой барьер и сложный русский среди самых трудных сторон учёбы в России. Это фон ситуации, не результат Билингво.</span></div>
+          <div className="language-context-copy">
+            <p className="context-line">Русский остаётся языком обучения</p>
+            <h2 id="language-context-title">Студент следит за предметом, пока учит русский.</h2>
+            <p>Билингво не заменяет изучение русского. Студент слышит исходную речь и рядом видит перевод, чтобы следить за занятием.</p>
+            <a href="https://b1.ru/local/assets/surveys/b1-asi-foreign-students-tourism-survey-july-2025.pdf" target="_blank" rel="noreferrer">Исследование Б1 и АСИ, 2025 ↗</a>
+          </div>
+        </div>
       </section>
 
-      <section className="section materials-section" aria-labelledby="role-jobs-title">
-        <div className="materials-copy">
-          <p className="context-line">Интерфейс следует за задачей</p>
-          <h2 id="role-jobs-title">Каждому — свой результат в одном сеансе.</h2>
-          <div className="role-tabs" role="tablist" aria-label="Задачи участников">
-            {roleJobs.map((item, index) => <button className={index === roleTab ? "is-active" : ""} type="button" role="tab" aria-selected={index === roleTab} key={item.role} onClick={() => setRoleTab(index)}>{item.role}</button>)}
-          </div>
-          <article className="role-panel"><h3>{currentRole.title}</h3><p>{currentRole.text}</p><ul>{currentRole.points.map((point) => <li key={point}>{point}</li>)}</ul></article>
+      <section className="section partners-section" id="proof" aria-labelledby="partners-title">
+        <div className="wrap">
+          <p className="context-line">Уже слушали на занятиях</p>
+          <h2 id="partners-title" className="partners-line">РГАУ–МСХА имени К. А. Тимирязева и Государственный университет по землеустройству</h2>
+          <p className="partners-note">Спикер выступал как обычно. Для закупки проводим показ на вашей программе.</p>
         </div>
-        <div className="device-stage" aria-label="Демонстрация Билингво на ноутбуке и телефоне">
-          <div className="laptop-device"><div className="laptop-camera" /><div className="laptop-screen"><div className="device-toolbar"><span><i /> Международная конференция</span><b>English⌄</b></div><div className="device-session-title"><span>Сессия идёт</span><strong>Технологии устойчивого развития</strong></div><div className="device-source"><small>СПИКЕР · РУССКИЙ</small><p>Новые технологии помогают эффективнее использовать ресурсы.</p></div><div className="device-translation"><small>TRANSLATION · ENGLISH</small><p>New technologies help us use resources more efficiently.</p></div></div><div className="laptop-base" /></div>
-          <div className="phone-device"><div className="phone-speaker" /><div className="phone-screen"><div className="phone-toolbar"><span>Билингво</span><b>中文⌄</b></div><span className="phone-live"><i /> Прямой эфир</span><small>翻译 · 中文</small><p>新技术帮助我们更有效地利用资源。</p><div className="phone-wave" aria-hidden="true">{[18, 28, 42, 24, 48, 34, 20, 38, 26].map((height, i) => <i key={i} style={{ height }} />)}</div><span className="phone-caption">Текст · голос · материалы</span></div></div>
+      </section>
+
+      <section className="section lead-magnet-section" id="materials">
+        <div className="wrap magnet-shell">
+          <div className="magnet-copy">
+            <p className="context-line">Материалы до показа</p>
+            <h2>Что вы получите до звонка</h2>
+            <p>Чек-лист подготовки площадки и образец перевода. Откроем после того, как оставите контакт.</p>
+            {magnetSent ? (
+              <div className="lead-success magnet-success">
+                <h3>Материалы готовы</h3>
+                <div className="lead-success-files">
+                  <a href={`${ASSET}/materials/bilingvo-checklist.html`} target="_blank" rel="noreferrer">Чек-лист подготовки <span aria-hidden="true">↗</span></a>
+                  <a href={`${ASSET}/materials/bilingvo-sample-ru-zh.txt`} download>Образец речи на двух языках <span aria-hidden="true">↓</span></a>
+                </div>
+              </div>
+            ) : (
+              <form className="magnet-form" onSubmit={submitDemo}>
+                <input type="hidden" name="kind" value="materials" />
+                <input type="hidden" name="scenario" value="Лекция или конференция" />
+                <label>Организация<input name="organization" autoComplete="organization" required placeholder="Компания, площадка или университет" /></label>
+                <label>Телефон или почта<input name="contact" autoComplete="email" required placeholder="Как с вами связаться" /></label>
+                <label className="consent"><input name="consent" type="checkbox" required /><span>Соглашаюсь на <a href={PRIVACY_URL} target="_blank" rel="noreferrer">обработку персональных данных</a></span></label>
+                <button className="button" type="submit" disabled={sending}>{sending ? "Отправляем…" : "Получить материалы"}</button>
+              </form>
+            )}
+          </div>
+          <div className="magnet-panel">
+            <p className="magnet-panel-label">Что внутри</p>
+            <div className="magnet-grid">{magnetInside.map((item) => (
+              <article key={item.title}>
+                <TileIcon name={item.icon} />
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </article>
+            ))}</div>
+            <p className="magnet-note">Чек-лист и образец откроются, когда оставите контакт.</p>
+          </div>
         </div>
       </section>
 
       <section className="section readiness-section" aria-labelledby="readiness-title">
-        <div className="readiness-heading"><p className="context-line">Запуск без перестройки выступления</p><h2 id="readiness-title">Что понадобится от организации</h2><p>До звонка не нужно готовить техническое задание. Достаточно описать площадку и языки — конфигурацию звука, доступа и размещения соберём вместе.</p></div>
-        <div className="readiness-grid">{launchNeeds.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
-        <div className="not-needed" aria-label="Что не понадобится"><strong>Не понадобится</strong><ul><li>устанавливать приложение слушателям</li><li>делать отдельную презентацию на каждый язык</li><li>передавать спикеру управление переводом</li><li>ставить кабину на каждую языковую группу</li></ul></div>
+        <div className="wrap">
+          <div className="readiness-heading">
+            <p className="context-line">Без перестройки выступления</p>
+            <h2 id="readiness-title">Что нужно от вас</h2>
+            <p>Техническое задание заранее не нужно. Опишите площадку и языки. Звук, доступ и хранение данных соберём вместе.</p>
+          </div>
+          <div className="readiness-grid">{launchNeeds.map((item) => (
+            <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>
+          ))}</div>
+          <div className="not-needed" aria-label="Что не понадобится">
+            <strong>Не понадобится</strong>
+            <ul>
+              <li>ставить приложение слушателям</li>
+              <li>делать отдельную презентацию на каждый язык</li>
+              <li>отдавать спикеру управление переводом</li>
+              <li>ставить кабину на каждую языковую группу</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
-      <section className="section lead-magnet-section" aria-labelledby="lead-magnet-title">
-        <div><p className="context-line">Посмотреть до разговора с нами</p><h2 id="lead-magnet-title">Получите пример комплекта для многоязычной сессии.</h2><p>Покажем, какие входные материалы нужны и что получает участник во время и после лекции или конференции.</p><button className="button" type="button" onClick={() => setLeadMode("materials")}>Получить пример материалов <span aria-hidden="true">↗</span></button></div>
-        <div className="lead-magnet-pack" aria-label="Состав примера материалов"><article><span>PDF</span><strong>Фрагмент переведённых слайдов</strong></article><article><span>TXT</span><strong>Двуязычный фрагмент речи</strong></article><article><span>CHK</span><strong>Чек-лист подготовки звука и сеанса</strong></article></div>
+      <section className="section data-trust" aria-labelledby="data-trust-title">
+        <div className="wrap">
+          <div className="section-heading">
+            <p className="context-line">Для закупки и IT</p>
+            <h2 id="data-trust-title">До запуска решаем, где обрабатываются данные</h2>
+            <p>С IT договариваемся, где будут речь, материалы и перевод. Если чужое облако не подходит — систему ставим у заказчика.</p>
+          </div>
+          <ul className="trust-points">
+            <li><strong>Можно поставить у вас</strong><span>Речь и материалы не обязательно отправлять в чужое облако.</span></li>
+            <li><strong>Договорённость до запуска</strong><span>Звук, доступ и хранение собираем вместе с площадкой.</span></li>
+            <li><strong>АО «Агропромцифра»</strong><span>Разрабатываем и сопровождаем сами.</span></li>
+          </ul>
+        </div>
       </section>
 
-      <section className="section faq-section" id="questions"><div className="section-heading split-heading"><div><p className="context-line">Спикер говорит. Слушатели понимают.</p><h2>Что обычно спрашивают</h2></div><p>Цена, форматы, доступ, языки, точность, звук и то, где будут жить данные.</p></div><div className="faq-list">{faqs.map((faq, index) => <details key={faq.q} open={index === 0}><summary>{faq.q}<span aria-hidden="true">+</span></summary><p>{faq.a}</p></details>)}</div></section>
+      <section className="section faq-section" id="questions">
+        <div className="wrap">
+          <div className="section-heading">
+            <p className="context-line">Спикер говорит. Слушатели понимают.</p>
+            <h2>Вопросы до показа</h2>
+            <p>Цена, форматы, языки, точность, звук и данные.</p>
+          </div>
+          <div className="faq-list">{faqs.map((faq, index) => (
+            <details key={faq.q} open={index === 0}>
+              <summary>{faq.q}<span aria-hidden="true">+</span></summary>
+              <p>{faq.a}</p>
+            </details>
+          ))}</div>
+        </div>
+      </section>
 
-      <section className="closing"><div><p className="context-line context-line-dark">Следующий шаг</p><h2>Обсудим Билингво<br />для вашей площадки</h2></div><div className="closing-action"><p>На звонке уточним формат, языки, звук и требования к размещению. Затем покажем перевод речи и слайдов на фрагменте вашей лекции или доклада.</p><button className="button button-light" type="button" onClick={() => setLeadMode("demo")}>Заказать звонок <span aria-hidden="true">↗</span></button><a className="phone" href="tel:+74951203955">+7 (495) 120-39-55</a></div></section>
+      <section className="closing">
+        <div className="wrap closing-grid">
+          <div>
+            <p className="context-line context-line-dark">Следующий шаг</p>
+            <h2>Показ на отрывке вашего выступления</h2>
+            <ol className="after-click">{afterClick.map((item) => (
+              <li key={item.step}><span>{item.step}</span>{item.title}</li>
+            ))}</ol>
+          </div>
+          <div className="closing-action">
+            <h3>Показ на ваших материалах</h3>
+            <p>Пришлите языки, материалы и дату. На показе проверяем языковые пары, звук и термины.</p>
+            <ul className="closing-benefits">{demoBenefits.map((item) => <li key={item}>{item}</li>)}</ul>
+            <button className="button button-light" type="button" onClick={() => setLeadMode("demo")}>Показать демо</button>
+            <a className="phone" href={`tel:${SALES_TEL}`}>{SALES_PHONE}</a>
+          </div>
+        </div>
+      </section>
 
-      <footer><a className="brand footer-brand" href="#top"><span className="footer-logo-plate"><img className="brand-logo-mark" src="/bilingvo-symbol.png" alt="" /></span><span>Билингво</span></a><p>Продукт АО «Агропромцифра» · 2026</p><a href="https://agropromcifra.ru" target="_blank" rel="noreferrer">agropromcifra.ru ↗</a></footer>
+      <footer>
+        <a className="brand footer-brand" href="#top"><span className="footer-logo-plate"><img className="brand-logo-mark" src={`${ASSET}/bilingvo-symbol.png`} alt="" /></span><span>Билингво</span></a>
+        <p>Продукт АО «Агропромцифра» · 2026</p>
+        <div className="footer-links">
+          <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>
+          <a href={`tel:${SALES_TEL}`}>{SALES_PHONE}</a>
+          <a href="https://agropromcifra.ru" target="_blank" rel="noreferrer">agropromcifra.ru ↗</a>
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Политика ПДн ↗</a>
+        </div>
+      </footer>
 
       {demoOpen && <div className="demo-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setLeadMode(null)}>
         <section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
           <button className="modal-close" type="button" onClick={() => setLeadMode(null)} aria-label="Закрыть">×</button>
-          <div className="modal-copy"><p className="context-line">{leadMode === "materials" ? "Пример материалов Билингво" : "Звонок по вашему сценарию"}</p><h2 id="demo-modal-title">{leadMode === "materials" ? "Пришлём комплект для подготовки" : "Соберём конфигурацию для вашей площадки"}</h2><p>{leadMode === "materials" ? "Оставьте контакт — отправим пример переведённых материалов и чек-лист подготовки многоязычной сессии." : "Укажите формат, языки и ориентировочную дату. На звонке уточним звук, материалы и требования IT, затем договоримся о показе."}</p><ul>{leadMode === "materials" ? <><li>фрагмент переведённых слайдов;</li><li>двуязычный текст выступления;</li><li>чек-лист по звуку, языкам и доступу.</li></> : <><li>живая речь и слайды вместе;</li><li>вход слушателя через браузер;</li><li>при необходимости — установка у вас.</li></>}</ul></div>
-          <form className="demo-form" onSubmit={submitDemo}>
-            <label>Имя<input name="name" autoComplete="name" required placeholder="Как к вам обращаться" /></label>
-            <label>Организация<input name="organization" autoComplete="organization" required placeholder="Университет, компания или мероприятие" /></label>
-            <label>Телефон или почта<input name="contact" autoComplete="email" required placeholder="Как с вами связаться" /></label>
-            <label>Для чего нужен показ<select name="scenario" required defaultValue=""><option value="" disabled>Лекция или конференция</option><option>Университет</option><option>Конференция</option><option>Деловое мероприятие</option><option>Другое</option></select></label>
-            <label>Какие языки нужны<input name="languages" required placeholder="Например: русский → китайский и английский" /></label>
-            <label>Ориентировочная дата<input name="date" type="date" /></label>
-            <label>Коротко о задаче<textarea name="details" rows={3} placeholder="Формат площадки, число слушателей, особенности звука или материалов" /></label>
-            <label className="consent"><input name="consent" type="checkbox" required /><span>Согласен на обработку персональных данных, чтобы мы могли ответить на заявку</span></label>
-            <button className="button modal-submit" type="submit">{leadMode === "materials" ? "Получить материалы" : "Заказать звонок"} <span aria-hidden="true">↗</span></button>
-            <small>Откроется почтовая программа с уже заполненным письмом.</small>
-          </form>
+          {leadSent ? (
+            <>
+              <div className="modal-copy">
+                <p className="context-line">{leadMode === "materials" ? "Материалы Билингво" : "Заявка принята"}</p>
+                <h2 id="demo-modal-title">{leadMode === "materials" ? "Материалы готовы" : "Напишем в ближайший рабочий день"}</h2>
+                <p>{leadMode === "materials" ? "Скачайте чек-лист и образец речи на двух языках. Если письмо не открылось, напишите нам сами." : "Если почта не открылась, напишите на sales@agropromcifra.ru или позвоните."}</p>
+              </div>
+              <div className="lead-success">
+                <h3>Готово</h3>
+                <p>{SALES_EMAIL} · {SALES_PHONE}</p>
+                {leadMode === "materials" ? (
+                  <div className="lead-success-files">
+                    <a href={`${ASSET}/materials/bilingvo-checklist.html`} target="_blank" rel="noreferrer">Чек-лист подготовки <span aria-hidden="true">↗</span></a>
+                    <a href={`${ASSET}/materials/bilingvo-sample-ru-zh.txt`} download>Образец речи на двух языках <span aria-hidden="true">↓</span></a>
+                  </div>
+                ) : null}
+                <button className="button" type="button" onClick={() => setLeadMode(null)}>Закрыть</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="modal-copy">
+                <p className="context-line">{leadMode === "materials" ? "Документы для закупки" : "Показ на вашей программе"}</p>
+                <h2 id="demo-modal-title">{leadMode === "materials" ? "Чек-лист и образец перевода" : "Показ на вашей программе"}</h2>
+                <p>{leadMode === "materials" ? "Оставьте контакт — отправим чек-лист и образец перевода." : "Укажите формат, языки и дату. На звонке уточним звук, материалы и требования IT."}</p>
+                <ul>{leadMode === "materials" ? <><li>чек-лист по звуку и входу;</li><li>образец речи на двух языках.</li></> : <><li>перевод речи и материалов на отрывке вашего выступления;</li><li>вход участника через браузер;</li><li>при необходимости — размещение у заказчика.</li></>}</ul>
+              </div>
+              <form className="demo-form" onSubmit={submitDemo}>
+                <input type="hidden" name="kind" value={leadMode === "materials" ? "materials" : "demo"} />
+                <label>Имя<input name="name" autoComplete="name" required placeholder="Как к вам обращаться" /></label>
+                <label>Организация<input name="organization" autoComplete="organization" required placeholder="Компания, площадка или университет" /></label>
+                <label>Телефон или почта<input name="contact" autoComplete="email" required placeholder="Как с вами связаться" /></label>
+                <label>Для чего нужен показ<select name="scenario" required defaultValue=""><option value="" disabled>Лекция или конференция</option><option>Конференция</option><option>Деловое мероприятие</option><option>Университет</option><option>Другое</option></select></label>
+                <label>Какие языки нужны<input name="languages" required placeholder="Например: русский → китайский и английский" /></label>
+                <label>Ориентировочная дата<input name="date" type="date" /></label>
+                <label>Коротко о задаче<textarea name="details" rows={3} placeholder="Формат площадки, число слушателей, особенности звука или материалов" /></label>
+                <label className="consent"><input name="consent" type="checkbox" required /><span>Соглашаюсь на <a href={PRIVACY_URL} target="_blank" rel="noreferrer">обработку персональных данных</a>, чтобы мы могли ответить на заявку</span></label>
+                <button className="button modal-submit" type="submit" disabled={sending}>{sending ? "Отправляем…" : leadMode === "materials" ? "Получить материалы" : "Записаться на показ"}</button>
+                <small>Если заявка не отправится, откроется письмо на {SALES_EMAIL}.</small>
+              </form>
+            </>
+          )}
         </section>
       </div>}
     </main>
