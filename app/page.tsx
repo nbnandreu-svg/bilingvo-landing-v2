@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 const SALES_EMAIL = "sales@agropromcifra.ru";
@@ -112,6 +112,60 @@ function TileIcon({ name }: { name: string }) {
         <path d={tilePaths[name] || tilePaths.list} />
       </svg>
     </span>
+  );
+}
+
+function BrandSignalSphere() {
+  const fieldRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    const frame = field?.parentElement;
+    if (!field || !frame || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let frameRequest = 0;
+    const move = (event: PointerEvent) => {
+      window.cancelAnimationFrame(frameRequest);
+      frameRequest = window.requestAnimationFrame(() => {
+        const bounds = frame.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        field.style.setProperty("--sphere-x", `${x * 28}px`);
+        field.style.setProperty("--sphere-y", `${y * 22}px`);
+        field.style.setProperty("--sphere-ry", `${x * 11}deg`);
+        field.style.setProperty("--sphere-rx", `${y * -9}deg`);
+      });
+    };
+    const reset = () => {
+      field.style.setProperty("--sphere-x", "0px");
+      field.style.setProperty("--sphere-y", "0px");
+      field.style.setProperty("--sphere-ry", "0deg");
+      field.style.setProperty("--sphere-rx", "0deg");
+    };
+
+    frame.addEventListener("pointermove", move);
+    frame.addEventListener("pointerleave", reset);
+    return () => {
+      window.cancelAnimationFrame(frameRequest);
+      frame.removeEventListener("pointermove", move);
+      frame.removeEventListener("pointerleave", reset);
+    };
+  }, []);
+
+  return (
+    <div className="brand-signal-field" ref={fieldRef} aria-hidden="true">
+      <span className="brand-signal-lobe brand-signal-lobe-left" />
+      <span className="brand-signal-lobe brand-signal-lobe-right" />
+      <div className="brand-signal-sphere">
+        <span className="brand-signal-globe" />
+        <span className="brand-signal-orbit brand-signal-orbit-a" />
+        <span className="brand-signal-orbit brand-signal-orbit-b" />
+        <span className="brand-signal-wave">
+          {[18, 30, 42, 60, 84, 60, 42, 30, 18].map((height, index) => <i key={index} style={{ height }} />)}
+        </span>
+      </div>
+      {[0, 1, 2, 3, 4, 5].map((item) => <i className={`brand-signal-particle particle-${item + 1}`} key={item} />)}
+    </div>
   );
 }
 
@@ -340,6 +394,7 @@ export default function Home() {
 
           <section className="translation-demo" aria-label="Демонстрация синхронного перевода">
             <div className="product-frame">
+              <BrandSignalSphere />
               <div className="phone-shell phone-device">
                 <span className="phone-speaker" aria-hidden="true" />
                 <div className="phone-screen">
@@ -483,6 +538,7 @@ export default function Home() {
           </div>
           <div className="audience-grid">{audiences.map((item) => (
             <article className="audience-card" key={item.title}>
+              {item.icon === "all" && <img className="audience-card-image" src={`${ASSET}/media/bilingvo-conference.webp`} alt="" />}
               <TileIcon name={item.icon} />
               <h3>{item.title}</h3>
               <p>{item.text}</p>
@@ -500,6 +556,10 @@ export default function Home() {
             <p>Билингво не заменяет изучение русского. Студент слышит исходную речь и рядом видит перевод, чтобы следить за занятием.</p>
             <a href="https://b1.ru/local/assets/surveys/b1-asi-foreign-students-tourism-survey-july-2025.pdf" target="_blank" rel="noreferrer">Исследование Б1 и АСИ, 2025 ↗</a>
           </div>
+          <figure className="language-context-visual" aria-hidden="true">
+            <img src={`${ASSET}/media/bilingvo-lecture.webp`} alt="" />
+            <span className="language-context-signal"><i /><i /><i /><i /><i /><i /><i /></span>
+          </figure>
         </div>
       </section>
 
