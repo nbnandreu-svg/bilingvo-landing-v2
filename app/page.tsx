@@ -10,8 +10,16 @@ const SALES_TEL = "+74952601416";
 const PRIVACY_URL = "https://274418.selcdn.ru/cv08300-33250f0d-0664-43fc-9dbf-9d89738d114e/uploads/163212/cec80fde-fdf6-438b-8425-f201fa06c8f4.pdf";
 const ASSET = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-type DemoLang = "EN" | "ZH";
+type DemoLang = "EN" | "FR" | "AR" | "ZH";
 type FeedCard = { clock: string; source: string; target: string; live: boolean };
+
+const demoLanguageOrder: DemoLang[] = ["EN", "FR", "AR", "ZH"];
+const demoLanguageMeta: Record<DemoLang, { label: string; native: string; locale: string; dir: "ltr" | "rtl" }> = {
+  EN: { label: "English", native: "English", locale: "en", dir: "ltr" },
+  FR: { label: "French", native: "Français", locale: "fr", dir: "ltr" },
+  AR: { label: "Arabic", native: "العربية", locale: "ar", dir: "rtl" },
+  ZH: { label: "Chinese", native: "中文", locale: "zh", dir: "ltr" },
+};
 
 const demoScripts: Record<DemoLang, { clock: string; source: string[]; target: string[] }[]> = {
   EN: [
@@ -29,6 +37,40 @@ const demoScripts: Record<DemoLang, { clock: string; source: string[]; target: s
       clock: "10:22",
       source: ["После сессии", "После сессии можно оценить", "После сессии можно оценить качество перевода."],
       target: ["After the session", "After the session, you can rate", "After the session, you can rate the translation quality."],
+    },
+  ],
+  FR: [
+    {
+      clock: "10:20",
+      source: ["Мы переходим", "Мы переходим к следующей части доклада."],
+      target: ["Nous passons", "Nous passons à la partie suivante de la présentation."],
+    },
+    {
+      clock: "10:21",
+      source: ["На экране показаны", "На экране показаны результаты первого этапа."],
+      target: ["L’écran affiche", "L’écran affiche les résultats de la première étape."],
+    },
+    {
+      clock: "10:22",
+      source: ["После сессии", "После сессии можно оценить", "После сессии можно оценить качество перевода."],
+      target: ["Après la session", "Après la session, vous pourrez évaluer", "Après la session, vous pourrez évaluer la qualité de la traduction."],
+    },
+  ],
+  AR: [
+    {
+      clock: "10:20",
+      source: ["Мы переходим", "Мы переходим к следующей части доклада."],
+      target: ["ننتقل", "ننتقل إلى الجزء التالي من العرض التقديمي."],
+    },
+    {
+      clock: "10:21",
+      source: ["На экране показаны", "На экране показаны результаты первого этапа."],
+      target: ["تُعرض على الشاشة", "تُعرض على الشاشة نتائج المرحلة الأولى."],
+    },
+    {
+      clock: "10:22",
+      source: ["После сессии", "После сессии можно оценить", "После сессии можно оценить качество перевода."],
+      target: ["بعد الجلسة", "بعد الجلسة، يمكنكم تقييم", "بعد الجلسة، يمكنكم تقييم جودة الترجمة."],
     },
   ],
   ZH: [
@@ -115,22 +157,7 @@ function TileIcon({ name }: { name: string }) {
   );
 }
 
-function speakTranslation(text: string, lang: DemoLang) {
-  const synth = window.speechSynthesis;
-  const utterance = new SpeechSynthesisUtterance(text);
-  const locale = lang === "ZH" ? "zh-CN" : "en-US";
-  const voice = synth.getVoices().find((item) => item.lang.toLowerCase().startsWith(locale.slice(0, 2).toLowerCase()));
-
-  utterance.lang = locale;
-  utterance.rate = 0.92;
-  utterance.pitch = 1;
-  utterance.volume = 1;
-  if (voice) utterance.voice = voice;
-  synth.cancel();
-  synth.speak(utterance);
-}
-
-function BrandSignalSphere() {
+function BrandSignalSphere({ variant = "hero" }: { variant?: "hero" | "devices" | "closing" }) {
   const fieldRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -168,7 +195,7 @@ function BrandSignalSphere() {
   }, []);
 
   return (
-    <div className="brand-signal-field" ref={fieldRef} aria-hidden="true">
+    <div className={`brand-signal-field brand-signal-field-${variant}`} ref={fieldRef} aria-hidden="true">
       <span className="brand-signal-lobe brand-signal-lobe-left" />
       <span className="brand-signal-lobe brand-signal-lobe-right" />
       <div className="brand-signal-sphere">
@@ -246,7 +273,10 @@ export default function Home() {
   const [audioAvailable, setAudioAvailable] = useState(true);
   const [feedCards, setFeedCards] = useState<FeedCard[]>(() => previewCards("EN"));
   const lastSpokenRef = useRef("");
+  const audioRef = useRef<HTMLAudioElement>(null);
   const demoOpen = leadMode !== null;
+  const selectedLanguage = demoLanguageMeta[demoLang];
+  const selectedDevicePair = demoScripts[demoLang][1];
 
   useEffect(() => {
     setLeadSent(false);
@@ -314,7 +344,7 @@ export default function Home() {
   }, [demoLang]);
 
   useEffect(() => {
-    if (!audioEnabled || !("speechSynthesis" in window)) return;
+    if (!audioEnabled) return;
 
     const latest = [...feedCards].reverse().find((card) => card.target);
     const pair = latest && demoScripts[demoLang].find((item) => item.clock === latest.clock);
@@ -324,28 +354,44 @@ export default function Home() {
     const speechKey = `${demoLang}:${latest.clock}:${completedTarget}`;
     if (lastSpokenRef.current === speechKey) return;
     lastSpokenRef.current = speechKey;
-    speakTranslation(completedTarget, demoLang);
+    playDemoClip(demoLang, latest.clock);
   }, [audioEnabled, demoLang, feedCards]);
 
   useEffect(() => () => {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    audioRef.current?.pause();
   }, []);
 
   function changeDemoLanguage(lang: DemoLang) {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    audioRef.current?.pause();
     lastSpokenRef.current = "";
     setDemoLang(lang);
+    if (audioEnabled) {
+      const latest = [...feedCards].reverse().find((card) => card.target);
+      const clock = latest?.clock ?? demoScripts[lang][0].clock;
+      lastSpokenRef.current = `${lang}:${clock}:${demoScripts[lang].find((item) => item.clock === clock)?.target.at(-1) ?? ""}`;
+      playDemoClip(lang, clock);
+    }
+  }
+
+  function playDemoClip(lang: DemoLang, clock: string) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const fileClock = clock.replace(":", "");
+    audio.pause();
+    audio.currentTime = 0;
+    audio.dataset.lang = lang;
+    audio.dataset.clock = clock;
+    audio.src = `${ASSET}/audio/demo/${lang.toLowerCase()}-${fileClock}.mp3`;
+    audio.load();
+    void audio.play().then(() => setAudioAvailable(true)).catch(() => {
+      setAudioAvailable(false);
+      setAudioEnabled(false);
+    });
   }
 
   function toggleDemoAudio() {
-    if (!("speechSynthesis" in window)) {
-      setAudioAvailable(false);
-      setAudioEnabled(false);
-      return;
-    }
-
     if (audioEnabled) {
-      window.speechSynthesis.cancel();
+      audioRef.current?.pause();
       setAudioEnabled(false);
       return;
     }
@@ -353,10 +399,11 @@ export default function Home() {
     const latest = [...feedCards].reverse().find((card) => card.target);
     const pair = latest && demoScripts[demoLang].find((item) => item.clock === latest.clock);
     const text = pair?.target[pair.target.length - 1] ?? demoScripts[demoLang][0].target.at(-1);
+    const clock = latest?.clock ?? demoScripts[demoLang][0].clock;
     setAudioAvailable(true);
     setAudioEnabled(true);
-    lastSpokenRef.current = text && latest ? `${demoLang}:${latest.clock}:${text}` : "";
-    if (text) speakTranslation(text, demoLang);
+    lastSpokenRef.current = text ? `${demoLang}:${clock}:${text}` : "";
+    if (text) playDemoClip(demoLang, clock);
   }
 
   async function submitDemo(event: FormEvent<HTMLFormElement>) {
@@ -414,6 +461,7 @@ export default function Home() {
 
   return (
     <main>
+      <audio ref={audioRef} preload="auto" aria-hidden="true" />
       <a className="skip-link" href="#top">К содержанию</a>
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Билингво — на главную"><img className="brand-logo-mark" src={`${ASSET}/bilingvo-symbol.png`} alt="" /><span>Билингво</span></a>
@@ -452,7 +500,7 @@ export default function Home() {
 
           <section className="translation-demo" aria-label="Демонстрация синхронного перевода">
             <div className={`product-frame${audioEnabled ? " is-audio-active" : ""}`} data-audio={audioEnabled ? "on" : "off"}>
-              <BrandSignalSphere />
+              <BrandSignalSphere variant="hero" />
               <div className="phone-shell phone-device">
                 <span className="phone-speaker" aria-hidden="true" />
                 <div className="phone-screen">
@@ -468,7 +516,7 @@ export default function Home() {
                         <article className={`demo-pair${card.live ? " is-live" : ""}`} key={card.clock}>
                           <span className="caption">Original · Translation</span>
                           <p className="demo-source">{card.source}</p>
-                          {card.target ? <p className="demo-target">{card.target}</p> : <p className="demo-target demo-target-pending" />}
+                          {card.target ? <p className="demo-target" lang={selectedLanguage.locale} dir={selectedLanguage.dir}>{card.target}</p> : <p className="demo-target demo-target-pending" />}
                           <time>{card.clock}</time>
                         </article>
                       ))}
@@ -478,8 +526,7 @@ export default function Home() {
                     <label className="demo-lang-label">
                       <span className="visually-hidden">Язык перевода</span>
                       <select className="demo-lang" value={demoLang} onChange={(event) => changeDemoLanguage(event.target.value as DemoLang)}>
-                        <option value="EN">English · EN</option>
-                        <option value="ZH">中文 · ZH</option>
+                        {demoLanguageOrder.map((lang) => <option value={lang} key={lang}>{demoLanguageMeta[lang].native} · {lang}</option>)}
                       </select>
                     </label>
                     <button className={`phone-play${audioEnabled ? " is-speaking" : ""}`} type="button" aria-pressed={audioEnabled} aria-label={audioEnabled ? "Выключить озвучку перевода" : "Включить озвучку перевода"} title={audioEnabled ? "Выключить озвучку" : "Услышать перевод"} onClick={toggleDemoAudio}>
@@ -542,6 +589,64 @@ export default function Home() {
               <p>{item.text}</p>
             </article>
           ))}          </div>
+        </div>
+      </section>
+
+      <section className={`section multidevice-section${audioEnabled ? " is-audio-active" : ""}`} id="devices" aria-labelledby="multidevice-title">
+        <BrandSignalSphere variant="devices" />
+        <div className="wrap multidevice-layout">
+          <div className="multidevice-copy">
+            <p className="context-line">Один зал · несколько языков · любой экран</p>
+            <h2 id="multidevice-title">Перевод продолжается <em>на устройстве участника</em></h2>
+            <p>Телефон, планшет или ноутбук открывают одну и ту же сессию в браузере. Каждый участник выбирает свой язык и решает, читать перевод или слушать.</p>
+            <div className="language-switcher" role="group" aria-label="Язык демонстрации">
+              {demoLanguageOrder.map((lang) => (
+                <button className={demoLang === lang ? "is-active" : ""} type="button" aria-pressed={demoLang === lang} onClick={() => changeDemoLanguage(lang)} key={lang}>
+                  <span>{lang}</span>{demoLanguageMeta[lang].native}
+                </button>
+              ))}
+            </div>
+            <button className={`device-audio-toggle${audioEnabled ? " is-speaking" : ""}`} type="button" aria-pressed={audioEnabled} aria-label={audioEnabled ? `Выключить озвучку на языке ${selectedLanguage.native}` : `Включить озвучку на языке ${selectedLanguage.native}`} onClick={toggleDemoAudio}>
+              <span className="wave" data-active={audioEnabled ? "true" : undefined}>{[10, 16, 22, 14, 18].map((height, index) => <span key={index} style={{ height }} />)}</span>
+              {audioEnabled ? `Озвучка: ${selectedLanguage.native}` : `Послушать: ${selectedLanguage.native}`}
+            </button>
+            <ul className="device-benefits">
+              <li>без установки приложения</li>
+              <li>перевод синхронно на всех экранах</li>
+              <li>текст и голос на выбранном языке</li>
+            </ul>
+          </div>
+
+          <div className="multidevice-stage" aria-label={`Демонстрация на телефоне и ноутбуке, язык: ${selectedLanguage.native}`}>
+            <div className="sync-beam" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
+            <div className="demo-laptop">
+              <div className="demo-laptop-screen">
+                <div className="device-browser-bar"><span /><span /><span /><strong>Билингво · Сессия 03</strong></div>
+                <div className="device-session-head"><span>Выступление идёт</span><b>{selectedLanguage.native}</b></div>
+                <div className="device-slide-preview">
+                  <small>МАТЕРИАЛ СИНХРОНИЗИРОВАН</small>
+                  <strong lang={selectedLanguage.locale} dir={selectedLanguage.dir}>{selectedDevicePair.target[selectedDevicePair.target.length - 1]}</strong>
+                  <div className="device-slide-chart"><i /><i /><i /><i /><i /></div>
+                </div>
+                <div className="device-caption-row">
+                  <span>Спикер · русский</span>
+                  <p lang={selectedLanguage.locale} dir={selectedLanguage.dir}>{demoScripts[demoLang][2].target.at(-1)}</p>
+                </div>
+              </div>
+              <span className="demo-laptop-base" />
+            </div>
+
+            <div className="demo-mini-phone">
+              <span className="demo-mini-speaker" />
+              <div className="demo-mini-screen">
+                <div className="demo-mini-top"><strong>Билингво</strong><i /></div>
+                <span className="demo-mini-label">ПЕРЕВОД · {demoLang}</span>
+                <p lang={selectedLanguage.locale} dir={selectedLanguage.dir}>{selectedDevicePair.target[selectedDevicePair.target.length - 1]}</p>
+                <div className="demo-mini-audio"><span className="wave" data-active={audioEnabled ? "true" : undefined}>{[8, 14, 20, 12, 16].map((height, index) => <span key={index} style={{ height }} />)}</span><b>{audioEnabled ? "Голос идёт" : "Готово к прослушиванию"}</b></div>
+              </div>
+            </div>
+            <p className="device-stage-note">Одна сессия · разные устройства · выбранный язык</p>
+          </div>
         </div>
       </section>
 
@@ -725,6 +830,7 @@ export default function Home() {
       </section>
 
       <section className="closing">
+        <BrandSignalSphere variant="closing" />
         <div className="wrap closing-grid">
           <div>
             <p className="context-line context-line-dark">Следующий шаг</p>

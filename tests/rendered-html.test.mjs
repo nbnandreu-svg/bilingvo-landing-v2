@@ -27,6 +27,10 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(html, /Демонстрация синхронного перевода/);
   assert.match(html, /Показать демо/);
   assert.match(html, /Речь, материалы, текст и голос работают/);
+  assert.match(html, /Один зал · несколько языков · любой экран/);
+  assert.match(html, /Перевод продолжается/);
+  assert.match(html, /Français/);
+  assert.match(html, /العربية/);
   assert.match(html, /Фраза в телефоне, материалы на экране/);
   assert.match(html, /Что нужно от вас/);
   assert.match(html, /35%/);
@@ -72,6 +76,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /audience-grid/);
   assert.match(page, /compare-section/);
   assert.match(page, /language-context-section/);
+  assert.match(page, /multidevice-section/);
+  assert.match(page, /audio\/demo/);
   assert.match(page, /readiness-section/);
   assert.match(page, /className="demo-modal-backdrop"/);
   assert.match(page, /fetch\("\/api\/lead"/);
@@ -102,6 +108,7 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(css, /\.audience-grid/);
   assert.match(css, /\.compare-section/);
   assert.match(css, /\.language-context-section/);
+  assert.match(css, /\.multidevice-section/);
   assert.match(css, /\.readiness-section/);
   assert.match(css, /\.field-proof/);
   assert.match(css, /\.trust-bar/);
@@ -119,4 +126,9 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   await access(new URL("../public/og.png", import.meta.url));
   await access(new URL("../public/materials/bilingvo-checklist.html", import.meta.url));
   await access(new URL("../public/materials/bilingvo-sample-ru-zh.txt", import.meta.url));
+  for (const language of ["en", "fr", "ar", "zh"]) {
+    for (const clock of ["1020", "1021", "1022"]) {
+      await access(new URL(`../public/audio/demo/${language}-${clock}.mp3`, import.meta.url));
+    }
+  }
 });
