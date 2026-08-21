@@ -115,6 +115,21 @@ function TileIcon({ name }: { name: string }) {
   );
 }
 
+function speakTranslation(text: string, lang: DemoLang) {
+  const synth = window.speechSynthesis;
+  const utterance = new SpeechSynthesisUtterance(text);
+  const locale = lang === "ZH" ? "zh-CN" : "en-US";
+  const voice = synth.getVoices().find((item) => item.lang.toLowerCase().startsWith(locale.slice(0, 2).toLowerCase()));
+
+  utterance.lang = locale;
+  utterance.rate = 0.92;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+  if (voice) utterance.voice = voice;
+  synth.cancel();
+  synth.speak(utterance);
+}
+
 function BrandSignalSphere() {
   const fieldRef = useRef<HTMLDivElement>(null);
 
@@ -227,8 +242,10 @@ export default function Home() {
   const [sending, setSending] = useState(false);
   const [heroSent, setHeroSent] = useState(false);
   const [demoLang, setDemoLang] = useState<DemoLang>("EN");
-  const [demoPlaying, setDemoPlaying] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [audioAvailable, setAudioAvailable] = useState(true);
   const [feedCards, setFeedCards] = useState<FeedCard[]>(() => previewCards("EN"));
+  const lastSpokenRef = useRef("");
   const demoOpen = leadMode !== null;
 
   useEffect(() => {
@@ -245,11 +262,6 @@ export default function Home() {
   }, [demoOpen]);
 
   useEffect(() => {
-    if (!demoPlaying) {
-      setFeedCards(previewCards(demoLang));
-      return;
-    }
-
     const script = demoScripts[demoLang];
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setFeedCards(script.map((pair, index) => ({
@@ -299,7 +311,53 @@ export default function Home() {
       cancelled = true;
       timeouts.forEach((id) => window.clearTimeout(id));
     };
-  }, [demoPlaying, demoLang]);
+  }, [demoLang]);
+
+  useEffect(() => {
+    if (!audioEnabled || !("speechSynthesis" in window)) return;
+
+    const latest = [...feedCards].reverse().find((card) => card.target);
+    const pair = latest && demoScripts[demoLang].find((item) => item.clock === latest.clock);
+    const completedTarget = pair?.target[pair.target.length - 1];
+    if (!latest || !completedTarget || latest.target !== completedTarget) return;
+
+    const speechKey = `${demoLang}:${latest.clock}:${completedTarget}`;
+    if (lastSpokenRef.current === speechKey) return;
+    lastSpokenRef.current = speechKey;
+    speakTranslation(completedTarget, demoLang);
+  }, [audioEnabled, demoLang, feedCards]);
+
+  useEffect(() => () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }, []);
+
+  function changeDemoLanguage(lang: DemoLang) {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    lastSpokenRef.current = "";
+    setDemoLang(lang);
+  }
+
+  function toggleDemoAudio() {
+    if (!("speechSynthesis" in window)) {
+      setAudioAvailable(false);
+      setAudioEnabled(false);
+      return;
+    }
+
+    if (audioEnabled) {
+      window.speechSynthesis.cancel();
+      setAudioEnabled(false);
+      return;
+    }
+
+    const latest = [...feedCards].reverse().find((card) => card.target);
+    const pair = latest && demoScripts[demoLang].find((item) => item.clock === latest.clock);
+    const text = pair?.target[pair.target.length - 1] ?? demoScripts[demoLang][0].target.at(-1);
+    setAudioAvailable(true);
+    setAudioEnabled(true);
+    lastSpokenRef.current = text && latest ? `${demoLang}:${latest.clock}:${text}` : "";
+    if (text) speakTranslation(text, demoLang);
+  }
 
   async function submitDemo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -393,7 +451,7 @@ export default function Home() {
           </div>
 
           <section className="translation-demo" aria-label="Демонстрация синхронного перевода">
-            <div className="product-frame">
+            <div className={`product-frame${audioEnabled ? " is-audio-active" : ""}`} data-audio={audioEnabled ? "on" : "off"}>
               <BrandSignalSphere />
               <div className="phone-shell phone-device">
                 <span className="phone-speaker" aria-hidden="true" />
@@ -419,24 +477,25 @@ export default function Home() {
                   <div className="demo-footer">
                     <label className="demo-lang-label">
                       <span className="visually-hidden">Язык перевода</span>
-                      <select className="demo-lang" value={demoLang} onChange={(event) => { setDemoLang(event.target.value as DemoLang); setDemoPlaying(true); }}>
+                      <select className="demo-lang" value={demoLang} onChange={(event) => changeDemoLanguage(event.target.value as DemoLang)}>
                         <option value="EN">English · EN</option>
                         <option value="ZH">中文 · ZH</option>
                       </select>
                     </label>
-                    <button className="phone-play" type="button" aria-pressed={demoPlaying} aria-label={demoPlaying ? "Остановить демо" : "Смотреть демо перевода"} onClick={() => setDemoPlaying((playing) => !playing)}>
-                      {demoPlaying ? (
-                        <span className="wave" data-active>{[10, 16, 22, 14, 18].map((height, i) => <span key={i} style={{ height }} />)}</span>
-                      ) : (
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                        </svg>
-                      )}
+                    <button className={`phone-play${audioEnabled ? " is-speaking" : ""}`} type="button" aria-pressed={audioEnabled} aria-label={audioEnabled ? "Выключить озвучку перевода" : "Включить озвучку перевода"} title={audioEnabled ? "Выключить озвучку" : "Услышать перевод"} onClick={toggleDemoAudio}>
+                      <span className="wave" data-active={audioEnabled ? "true" : undefined}>{[10, 16, 22, 14, 18].map((height, i) => <span key={i} style={{ height }} />)}</span>
                     </button>
                   </div>
                 </div>
               </div>
+              <p className={`demo-audio-hint${audioEnabled ? " is-active" : ""}`} aria-live="polite">
+                <span aria-hidden="true">↖</span>
+                {!audioAvailable
+                  ? "Озвучка недоступна в этом браузере"
+                  : audioEnabled
+                    ? "Озвучка включена · нажмите на шкалы ещё раз, чтобы выключить"
+                    : "Интерактивное демо · выберите язык и нажмите на шкалы"}
+              </p>
             </div>
           </section>
         </div>

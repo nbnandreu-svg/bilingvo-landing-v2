@@ -418,6 +418,7 @@ h1 em, h2 em, h3 em {
 }
 .phone-controls { display: flex; align-items: center; gap: 8px; }
 button.phone-play {
+  position: relative;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
@@ -427,7 +428,25 @@ button.phone-play {
   border-radius: 12px;
   background: var(--night);
   color: var(--mint);
+  transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
+button.phone-play:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(7,63,59,.2); }
+button.phone-play:focus-visible { outline: 3px solid color-mix(in srgb, var(--mint) 60%, white); outline-offset: 2px; }
+.phone-play::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid color-mix(in srgb, var(--mint) 54%, transparent);
+  border-radius: 16px;
+  animation: audioDiscover 2.2s ease-out infinite;
+  pointer-events: none;
+}
+.phone-play.is-speaking {
+  background: var(--mint);
+  color: var(--night);
+  box-shadow: 0 0 0 4px rgba(120,215,202,.18), 0 8px 20px rgba(7,63,59,.18);
+}
+.phone-play.is-speaking::after { animation-duration: 1.15s; border-color: rgba(120,215,202,.78); }
 .phone-play svg { display: block; }
 .phone-ab { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--mint); color: var(--night); font-size: 11px; font-weight: 800; }
 .wave { height: 16px; display: flex; align-items: flex-end; gap: 2px; }
@@ -1541,6 +1560,10 @@ h1 {
   .trust-points li { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.16); }
   .trust-points li:last-child { border-bottom: 0; }
 }
+@keyframes audioDiscover {
+  0% { opacity: .8; transform: scale(.9); }
+  72%, 100% { opacity: 0; transform: scale(1.22); }
+}
 
 /* Media experiment — imagery, alignment cleanup and the interactive Bilingvo signal sphere. */
 .brand-signal-field {
@@ -1684,6 +1707,43 @@ h1 {
   transform: translateX(-70px) rotate(-1.2deg);
 }
 .product-frame:hover .phone-shell.phone-device { transform: translateX(-70px) rotate(0) translateY(-6px); }
+.demo-audio-hint {
+  position: absolute;
+  z-index: 5;
+  right: 24px;
+  bottom: 28px;
+  width: min(238px, 38%);
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(7,63,59,.12);
+  border-radius: 12px;
+  background: rgba(255,253,248,.82);
+  color: #40635f;
+  box-shadow: 0 12px 28px rgba(7,63,59,.08);
+  backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.38;
+  pointer-events: none;
+  transition: color 240ms ease, background 240ms ease, border-color 240ms ease;
+}
+.demo-audio-hint > span { color: var(--jade); font-size: 17px; line-height: 1; }
+.demo-audio-hint.is-active {
+  border-color: rgba(120,215,202,.32);
+  background: rgba(7,63,59,.86);
+  color: var(--white);
+}
+.demo-audio-hint.is-active > span { color: var(--mint); }
+.product-frame.is-audio-active .brand-signal-sphere {
+  border-color: rgba(47,149,135,.52);
+  box-shadow: inset 0 0 64px rgba(120,215,202,.22), 0 0 0 32px rgba(47,149,135,.06), 0 0 0 72px rgba(47,149,135,.04), 0 0 72px rgba(120,215,202,.2);
+}
+.product-frame.is-audio-active .brand-signal-wave { background: rgba(7,63,59,.9); box-shadow: 0 16px 48px rgba(7,63,59,.24), 0 0 36px rgba(120,215,202,.24); }
+.product-frame.is-audio-active .brand-signal-wave i { animation-duration: .82s; }
+.product-frame.is-audio-active .brand-signal-particle { animation-duration: 2.4s; opacity: 1; }
 
 /* Stable text baselines inside cards. */
 .pipeline-grid article,
@@ -1817,6 +1877,20 @@ h1 {
   .brand-signal-sphere { left: 50%; width: 430px; opacity: .72; }
   .product-frame .phone-shell.phone-device,
   .product-frame:hover .phone-shell.phone-device { transform: none; }
+  .product-frame {
+    min-height: 680px;
+    height: 680px;
+    align-items: flex-start;
+  }
+  .demo-audio-hint {
+    right: 18px;
+    bottom: 14px;
+    left: 18px;
+    width: auto;
+    justify-content: center;
+    padding: 9px 11px;
+    font-size: 10px;
+  }
   .brand-signal-lobe { width: 60%; }
   .brand-signal-wave { gap: 5px; padding: 14px 16px; }
   .brand-signal-wave i { width: 4px; }
