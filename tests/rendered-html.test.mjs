@@ -38,7 +38,8 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(html, /Отзывы и фрагменты использования/);
   assert.match(html, /Билингво/);
   assert.match(html, /Жилаль Абдерразек/);
-  assert.match(html, /Визуальный мотив · иллюстрация сигнала/);
+  assert.match(html, /Краткое изложение видеоотзыва/);
+  assert.match(html, /Смотреть выбранный отзыв/);
   assert.match(html, /Сколько это стоит\?/);
   assert.match(html, /100\+/);
   assert.match(html, /в реестре отечественного ПО/);
@@ -82,6 +83,9 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /language-context-section/);
   assert.match(page, /multidevice-section/);
   assert.match(page, /stories-section/);
+  assert.match(page, /stories-logo-stage/);
+  assert.match(page, /story-testimonial-slider/);
+  assert.match(page, /story-video-backdrop/);
   assert.match(page, /testimonial-jilal-abderrazek\.mp4/);
   assert.match(page, /testimonial-conference-participant\.mp4/);
   assert.match(page, /Имя в ролике не названо/);
@@ -119,7 +123,9 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(css, /\.language-context-section/);
   assert.match(css, /\.multidevice-section/);
   assert.match(css, /\.stories-section/);
-  assert.match(css, /\.story-selector/);
+  assert.match(css, /\.stories-logo-stage/);
+  assert.match(css, /\.story-testimonial-slider/);
+  assert.match(css, /\.story-video-backdrop/);
   assert.match(css, /\.readiness-section/);
   assert.match(css, /\.field-proof/);
   assert.match(css, /\.trust-bar/);

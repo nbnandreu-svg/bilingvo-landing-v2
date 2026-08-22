@@ -306,12 +306,19 @@ export default function Home() {
   const [audioAvailable, setAudioAvailable] = useState(true);
   const [feedCards, setFeedCards] = useState<FeedCard[]>(() => previewCards("EN"));
   const [selectedReviewId, setSelectedReviewId] = useState(reviewStories[0].id);
+  const [reviewVideoOpen, setReviewVideoOpen] = useState(false);
   const lastSpokenRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
   const demoOpen = leadMode !== null;
   const selectedLanguage = demoLanguageMeta[demoLang];
   const selectedDevicePair = demoScripts[demoLang][1];
   const selectedReview = reviewStories.find((story) => story.id === selectedReviewId) ?? reviewStories[0];
+  const selectedReviewIndex = reviewStories.findIndex((story) => story.id === selectedReview.id);
+
+  const moveReview = (direction: -1 | 1) => {
+    const nextIndex = (selectedReviewIndex + direction + reviewStories.length) % reviewStories.length;
+    setSelectedReviewId(reviewStories[nextIndex].id);
+  };
 
   useEffect(() => {
     setLeadSent(false);
@@ -325,6 +332,14 @@ export default function Home() {
     window.addEventListener("keydown", close);
     return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", close); };
   }, [demoOpen]);
+
+  useEffect(() => {
+    if (!reviewVideoOpen) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setReviewVideoOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", close);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", close); };
+  }, [reviewVideoOpen]);
 
   useEffect(() => {
     const script = demoScripts[demoLang];
@@ -772,69 +787,81 @@ export default function Home() {
 
       <section className="section stories-section" id="stories" aria-labelledby="stories-title">
         <div className="wrap">
-          <div className="stories-heading">
-            <div>
+          <div className="stories-layout">
+            <div className="stories-heading">
               <p className="context-line">Отзывы и фрагменты использования</p>
               <h2 id="stories-title">Билингво <em>в работе</em></h2>
+              <p>Два реальных видеоотзыва и материалы, снятые во время использования продукта.</p>
+              <button className="story-intro-action" type="button" onClick={() => setReviewVideoOpen(true)}>
+                Смотреть выбранный отзыв <span aria-hidden="true">↗</span>
+              </button>
             </div>
-            <p>Два реальных видеоотзыва и материалы, снятые во время использования продукта. Иллюстративный элемент подписан отдельно.</p>
-          </div>
 
-          <div className="stories-collage">
-            <div className="stories-orbit" aria-hidden="true"><i /><i /><i /></div>
-
-            <article className="story-feature">
-              <div className="story-feature-media">
-                <span className="story-proof-badge"><i /> Реальный видеоотзыв</span>
-                <video key={selectedReview.id} controls playsInline preload="metadata" poster={`${ASSET}${selectedReview.poster}`} aria-label={`Видеоотзыв: ${selectedReview.person}`}>
-                  <source src={`${ASSET}${selectedReview.video}`} type="video/mp4" />
-                  Ваш браузер не поддерживает воспроизведение видео.
-                </video>
+            <div className="stories-logo-stage" aria-label="Отзывы и кадры использования в форме логотипа Билингво">
+              <div className="story-bubble story-bubble-left" aria-hidden="true">
+                <div className="story-bubble-mosaic">
+                  <figure className="story-tile story-tile-wide">
+                    <img src={`${ASSET}/media/stories/poster-conference-participant.webp`} alt="" loading="lazy" />
+                  </figure>
+                  <article className="story-tile story-tile-video">
+                    <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-auditorium.webp`}>
+                      <source src={`${ASSET}/media/stories/usage-phone-auditorium.mp4`} type="video/mp4" />
+                    </video>
+                  </article>
+                  <figure className="story-tile story-tile-interface">
+                    <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="" loading="lazy" />
+                  </figure>
+                  <figure className="story-tile story-tile-signal">
+                    <img src={`${ASSET}/media/stories/illustration-language-signal.webp`} alt="" loading="lazy" />
+                  </figure>
+                </div>
               </div>
-              <div className="story-feature-copy" aria-live="polite">
-                <span className="story-quote-mark" aria-hidden="true">“</span>
-                <h3>{selectedReview.title}</h3>
-                <p>{selectedReview.summary}</p>
-                <div className="story-attribution">
-                  <span>{selectedReview.person.slice(0, 1)}</span>
-                  <div><strong>{selectedReview.person}</strong><small>{selectedReview.organization}</small></div>
+
+              <div className="story-bubble story-bubble-right" aria-hidden="true">
+                <div className="story-bubble-mosaic">
+                  <figure className="story-tile story-tile-wide">
+                    <img src={`${ASSET}/media/stories/poster-jilal-abderrazek.webp`} alt="" loading="lazy" />
+                  </figure>
+                  <article className="story-tile story-tile-video">
+                    <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-light.webp`}>
+                      <source src={`${ASSET}/media/stories/usage-phone-light.mp4`} type="video/mp4" />
+                    </video>
+                  </article>
+                  <div className="story-tile story-wave-tile"><span /><span /><span /><span /><span /><span /><span /></div>
+                  <figure className="story-tile story-tile-interface">
+                    <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="" loading="lazy" />
+                  </figure>
+                </div>
+              </div>
+
+              <article className="story-testimonial-slider" aria-live="polite">
+                <div className="story-slider-video">
+                  <span className="story-proof-badge"><i /> Реальный видеоотзыв</span>
+                  <video key={selectedReview.id} controls playsInline preload="metadata" poster={`${ASSET}${selectedReview.poster}`} aria-label={`Видеоотзыв: ${selectedReview.person}`}>
+                    <source src={`${ASSET}${selectedReview.video}`} type="video/mp4" />
+                    Ваш браузер не поддерживает воспроизведение видео.
+                  </video>
+                </div>
+                <div className="story-slider-copy">
+                  <span className="story-slider-label">Краткое изложение видеоотзыва</span>
+                  <span className="story-slider-quote" aria-hidden="true">“</span>
+                  <h3>{selectedReview.title}</h3>
+                  <p>{selectedReview.summary}</p>
+                </div>
+                <button className="story-arrow story-arrow-prev" type="button" onClick={() => moveReview(-1)} aria-label="Предыдущий отзыв">←</button>
+                <button className="story-arrow story-arrow-next" type="button" onClick={() => moveReview(1)} aria-label="Следующий отзыв">→</button>
+                <div className="story-slider-person">
+                  <img src={`${ASSET}${selectedReview.poster}`} alt="" />
+                  <span><strong>{selectedReview.person}</strong><small>{selectedReview.organization}</small></span>
+                </div>
+                <div className="story-slider-dots" role="group" aria-label="Выбрать отзыв">
+                  {reviewStories.map((story, index) => (
+                    <button type="button" key={story.id} className={story.id === selectedReview.id ? "is-active" : ""} aria-label={`Отзыв ${index + 1}: ${story.person}`} aria-pressed={story.id === selectedReview.id} onClick={() => setSelectedReviewId(story.id)} />
+                  ))}
                 </div>
                 <small className="story-source-note">{selectedReview.note}</small>
-              </div>
-            </article>
-
-            <div className="story-side-media" aria-label="Фрагменты использования Билингво">
-              <article className="story-usage-video story-usage-video-a">
-                <video controls playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-auditorium.webp`} aria-label="Билингво на телефоне участника в аудитории">
-                  <source src={`${ASSET}/media/stories/usage-phone-auditorium.mp4`} type="video/mp4" />
-                </video>
-                <span>В аудитории · телефон участника</span>
               </article>
-              <figure className="story-photo">
-                <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="Перевод презентации Билингво на планшете" loading="lazy" />
-                <figcaption>Перевод презентации на планшете</figcaption>
-              </figure>
-              <article className="story-usage-video story-usage-video-b">
-                <video controls playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-light.webp`} aria-label="Переведенные материалы на телефоне">
-                  <source src={`${ASSET}/media/stories/usage-phone-light.mp4`} type="video/mp4" />
-                </video>
-                <span>Материалы на экране телефона</span>
-              </article>
-              <figure className="story-illustration">
-                <img src={`${ASSET}/media/stories/illustration-language-signal.webp`} alt="" loading="lazy" />
-                <figcaption>Визуальный мотив · иллюстрация сигнала</figcaption>
-              </figure>
             </div>
-          </div>
-
-          <div className="story-selector" role="group" aria-label="Выбрать видеоотзыв">
-            {reviewStories.map((story) => (
-              <button className={selectedReview.id === story.id ? "is-active" : ""} type="button" aria-pressed={selectedReview.id === story.id} onClick={() => setSelectedReviewId(story.id)} key={story.id}>
-                <img src={`${ASSET}${story.poster}`} alt="" />
-                <span><small>Видеоотзыв</small><strong>{story.person}</strong><em>{story.organization}</em></span>
-                <i aria-hidden="true">▶</i>
-              </button>
-            ))}
           </div>
         </div>
       </section>
@@ -963,6 +990,24 @@ export default function Home() {
           <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Политика ПДн ↗</a>
         </div>
       </footer>
+
+      {reviewVideoOpen && <div className="story-video-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setReviewVideoOpen(false)}>
+        <section className="story-video-dialog" role="dialog" aria-modal="true" aria-labelledby="story-video-title">
+          <button className="story-video-close" type="button" onClick={() => setReviewVideoOpen(false)} aria-label="Закрыть видео">×</button>
+          <div className="story-video-frame">
+            <video key={selectedReview.id} controls autoPlay playsInline preload="metadata" poster={`${ASSET}${selectedReview.poster}`}>
+              <source src={`${ASSET}${selectedReview.video}`} type="video/mp4" />
+              Ваш браузер не поддерживает воспроизведение видео.
+            </video>
+          </div>
+          <div className="story-video-copy">
+            <p className="context-line">Реальный видеоотзыв</p>
+            <h2 id="story-video-title">{selectedReview.person}</h2>
+            <p>{selectedReview.organization}</p>
+            <small>{selectedReview.note}</small>
+          </div>
+        </section>
+      </div>}
 
       {demoOpen && <div className="demo-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setLeadMode(null)}>
         <section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
