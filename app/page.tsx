@@ -483,6 +483,14 @@ export default function Home() {
     const subject = kind === "materials" ? "Запрос примера материалов Билингво" : "Заказать звонок по Билингво";
     const mailto = `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
+    if (ASSET) {
+      window.location.href = mailto;
+      if (kind === "materials" && !leadMode) setMagnetSent(true);
+      else if (source === "hero") setHeroSent(true);
+      else setLeadSent(true);
+      return;
+    }
+
     setSending(true);
     try {
       const response = await fetch("/api/lead", {
@@ -815,18 +823,18 @@ export default function Home() {
 
               <div className="story-bubble story-bubble-left" aria-hidden="true">
                 <div className="story-bubble-mosaic">
-                  <div className="story-tile story-mock-photo story-photo-a story-tile-l1" />
+                  <div className="story-tile story-mock-photo story-photo-a story-tile-l1" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-conference-grid.webp)` }} />
                   <article className="story-tile story-tile-video story-tile-l2">
                     <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-auditorium.webp`}>
                       <source src={`${ASSET}/media/stories/usage-phone-auditorium.mp4`} type="video/mp4" />
                     </video>
                   </article>
-                  <div className="story-tile story-mock-ui story-ui-a story-tile-l3" />
+                  <div className="story-tile story-mock-ui story-ui-a story-tile-l3" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-ui-grid.webp)` }} />
                   <figure className="story-tile story-tile-l4">
                     <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="" loading="lazy" />
                   </figure>
-                  <div className="story-tile story-mock-photo story-photo-c story-tile-l5" />
-                  <div className="story-tile story-mock-ui story-ui-c story-tile-l6" />
+                  <div className="story-tile story-mock-photo story-photo-c story-tile-l5" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-conference-grid.webp)` }} />
+                  <div className="story-tile story-mock-ui story-ui-c story-tile-l6" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-ui-grid.webp)` }} />
                   <figure className="story-tile story-tile-l7">
                     <img src={`${ASSET}/media/stories/illustration-language-signal.webp`} alt="" loading="lazy" />
                   </figure>
@@ -835,16 +843,16 @@ export default function Home() {
 
               <div className="story-bubble story-bubble-right" aria-hidden="true">
                 <div className="story-bubble-mosaic">
-                  <div className="story-tile story-mock-photo story-photo-b story-tile-r1" />
-                  <div className="story-tile story-mock-photo story-photo-d story-tile-r2" />
+                  <div className="story-tile story-mock-photo story-photo-b story-tile-r1" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-conference-grid.webp)` }} />
+                  <div className="story-tile story-mock-photo story-photo-d story-tile-r2" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-conference-grid.webp)` }} />
                   <article className="story-tile story-tile-video story-tile-r3">
                     <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-light.webp`}>
                       <source src={`${ASSET}/media/stories/usage-phone-light.mp4`} type="video/mp4" />
                     </video>
                   </article>
-                  <div className="story-tile story-mock-ui story-ui-b story-tile-r4" />
+                  <div className="story-tile story-mock-ui story-ui-b story-tile-r4" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-ui-grid.webp)` }} />
                   <div className="story-tile story-wave-tile story-tile-r5"><span /><span /><span /><span /><span /><span /><span /></div>
-                  <div className="story-tile story-mock-ui story-ui-d story-tile-r6" />
+                  <div className="story-tile story-mock-ui story-ui-d story-tile-r6" style={{ backgroundImage: `url(${ASSET}/media/stories/mock-ui-grid.webp)` }} />
                   <figure className="story-tile story-tile-r7">
                     <img src={`${ASSET}/media/stories/poster-jilal-abderrazek.webp`} alt="" loading="lazy" />
                   </figure>

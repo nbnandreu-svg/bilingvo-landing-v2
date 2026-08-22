@@ -1455,8 +1455,6 @@ footer {
   background-size: 200% 200%;
 }
 
-.story-mock-photo { background-image: url("/media/stories/mock-conference-grid.webp"); }
-.story-mock-ui { background-image: url("/media/stories/mock-ui-grid.webp"); }
 .story-photo-a, .story-ui-a { background-position: 0 0; }
 .story-photo-b, .story-ui-b { background-position: 100% 0; }
 .story-photo-c, .story-ui-c { background-position: 0 100%; }

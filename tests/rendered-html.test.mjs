@@ -87,6 +87,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /story-testimonial-slider/);
   assert.match(page, /story-bubble-left-shape/);
   assert.match(page, /story-mock-photo/);
+  assert.match(page, /mock-conference-grid\.webp/);
+  assert.match(page, /if \(ASSET\)/);
   assert.match(page, /story-video-backdrop/);
   assert.match(page, /testimonial-jilal-abderrazek\.mp4/);
   assert.match(page, /testimonial-conference-participant\.mp4/);
