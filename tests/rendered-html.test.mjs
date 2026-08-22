@@ -85,6 +85,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /stories-section/);
   assert.match(page, /stories-logo-stage/);
   assert.match(page, /story-testimonial-slider/);
+  assert.match(page, /story-bubble-left-shape/);
+  assert.match(page, /story-mock-photo/);
   assert.match(page, /story-video-backdrop/);
   assert.match(page, /testimonial-jilal-abderrazek\.mp4/);
   assert.match(page, /testimonial-conference-participant\.mp4/);
@@ -125,6 +127,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(css, /\.stories-section/);
   assert.match(css, /\.stories-logo-stage/);
   assert.match(css, /\.story-testimonial-slider/);
+  assert.match(css, /clip-path: url\(#story-bubble-left-shape\)/);
+  assert.match(css, /\.story-mock-ui/);
   assert.match(css, /\.story-video-backdrop/);
   assert.match(css, /\.readiness-section/);
   assert.match(css, /\.field-proof/);
@@ -159,6 +163,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
     "poster-phone-auditorium.webp",
     "usage-tablet.webp",
     "illustration-language-signal.webp",
+    "mock-conference-grid.webp",
+    "mock-ui-grid.webp",
   ]) {
     await access(new URL(`../public/media/stories/${asset}`, import.meta.url));
   }

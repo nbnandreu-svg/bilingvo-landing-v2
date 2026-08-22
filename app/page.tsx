@@ -795,23 +795,39 @@ export default function Home() {
               <button className="story-intro-action" type="button" onClick={() => setReviewVideoOpen(true)}>
                 Смотреть выбранный отзыв <span aria-hidden="true">↗</span>
               </button>
+              <small className="story-mock-note">Внешняя мозаика сочетает реальные материалы и иллюстративные сцены.</small>
             </div>
 
             <div className="stories-logo-stage" aria-label="Отзывы и кадры использования в форме логотипа Билингво">
+              <svg className="story-shape-defs" aria-hidden="true" width="0" height="0">
+                <defs>
+                  <clipPath id="story-bubble-left-shape" clipPathUnits="objectBoundingBox">
+                    <path d="M .15 .06 C .36 -.02 .73 -.015 .89 .085 C .955 .13 .99 .21 .99 .31 L .99 .68 C .99 .81 .9 .885 .78 .9 L .29 .9 L .07 1 L .105 .845 C .04 .79 .01 .71 .01 .61 L .01 .31 C .01 .19 .065 .105 .15 .06 Z" />
+                  </clipPath>
+                  <clipPath id="story-bubble-right-shape" clipPathUnits="objectBoundingBox">
+                    <path d="M .11 .085 C .27 -.015 .64 -.02 .85 .06 C .935 .105 .99 .19 .99 .31 L .99 .61 C .99 .71 .96 .79 .895 .845 L .93 1 L .71 .9 L .22 .9 C .1 .885 .01 .81 .01 .68 L .01 .31 C .01 .21 .045 .13 .11 .085 Z" />
+                  </clipPath>
+                  <clipPath id="story-lens-shape" clipPathUnits="objectBoundingBox">
+                    <path d="M .5 .005 C .78 .005 .985 .14 .985 .33 L .985 .5 C .985 .78 .79 .97 .5 .995 C .21 .97 .015 .78 .015 .5 L .015 .33 C .015 .14 .22 .005 .5 .005 Z" />
+                  </clipPath>
+                </defs>
+              </svg>
+
               <div className="story-bubble story-bubble-left" aria-hidden="true">
                 <div className="story-bubble-mosaic">
-                  <figure className="story-tile story-tile-wide">
-                    <img src={`${ASSET}/media/stories/poster-conference-participant.webp`} alt="" loading="lazy" />
-                  </figure>
-                  <article className="story-tile story-tile-video">
+                  <div className="story-tile story-mock-photo story-photo-a story-tile-l1" />
+                  <article className="story-tile story-tile-video story-tile-l2">
                     <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-auditorium.webp`}>
                       <source src={`${ASSET}/media/stories/usage-phone-auditorium.mp4`} type="video/mp4" />
                     </video>
                   </article>
-                  <figure className="story-tile story-tile-interface">
+                  <div className="story-tile story-mock-ui story-ui-a story-tile-l3" />
+                  <figure className="story-tile story-tile-l4">
                     <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="" loading="lazy" />
                   </figure>
-                  <figure className="story-tile story-tile-signal">
+                  <div className="story-tile story-mock-photo story-photo-c story-tile-l5" />
+                  <div className="story-tile story-mock-ui story-ui-c story-tile-l6" />
+                  <figure className="story-tile story-tile-l7">
                     <img src={`${ASSET}/media/stories/illustration-language-signal.webp`} alt="" loading="lazy" />
                   </figure>
                 </div>
@@ -819,17 +835,18 @@ export default function Home() {
 
               <div className="story-bubble story-bubble-right" aria-hidden="true">
                 <div className="story-bubble-mosaic">
-                  <figure className="story-tile story-tile-wide">
-                    <img src={`${ASSET}/media/stories/poster-jilal-abderrazek.webp`} alt="" loading="lazy" />
-                  </figure>
-                  <article className="story-tile story-tile-video">
+                  <div className="story-tile story-mock-photo story-photo-b story-tile-r1" />
+                  <div className="story-tile story-mock-photo story-photo-d story-tile-r2" />
+                  <article className="story-tile story-tile-video story-tile-r3">
                     <video muted autoPlay loop playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-light.webp`}>
                       <source src={`${ASSET}/media/stories/usage-phone-light.mp4`} type="video/mp4" />
                     </video>
                   </article>
-                  <div className="story-tile story-wave-tile"><span /><span /><span /><span /><span /><span /><span /></div>
-                  <figure className="story-tile story-tile-interface">
-                    <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="" loading="lazy" />
+                  <div className="story-tile story-mock-ui story-ui-b story-tile-r4" />
+                  <div className="story-tile story-wave-tile story-tile-r5"><span /><span /><span /><span /><span /><span /><span /></div>
+                  <div className="story-tile story-mock-ui story-ui-d story-tile-r6" />
+                  <figure className="story-tile story-tile-r7">
+                    <img src={`${ASSET}/media/stories/poster-jilal-abderrazek.webp`} alt="" loading="lazy" />
                   </figure>
                 </div>
               </div>
