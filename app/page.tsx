@@ -12,6 +12,16 @@ const ASSET = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 type DemoLang = "EN" | "FR" | "AR" | "ZH";
 type FeedCard = { clock: string; source: string; target: string; live: boolean };
+type ReviewStory = {
+  id: string;
+  title: string;
+  person: string;
+  organization: string;
+  summary: string;
+  note: string;
+  video: string;
+  poster: string;
+};
 
 const demoLanguageOrder: DemoLang[] = ["EN", "FR", "AR", "ZH"];
 const demoLanguageMeta: Record<DemoLang, { label: string; native: string; locale: string; dir: "ltr" | "rtl" }> = {
@@ -131,6 +141,29 @@ const audiences = [
   { icon: "edu", title: "Образование", text: "Лекции и конференции: речь и материалы на языке участника." },
   { icon: "event", title: "Мероприятия", text: "Пленарные сессии, трансляции и смешанный зал. Один перевод на всех." },
   { icon: "all", title: "Все сценарии", text: "От небольшой встречи до большой конференции." },
+];
+
+const reviewStories: ReviewStory[] = [
+  {
+    id: "jilal-abderrazek",
+    title: "Перевод помог следить за выступлениями весь день",
+    person: "Жилаль Абдерразек",
+    organization: "INRA, Марокко",
+    summary: "Участник отмечает ясный перевод и удобство сочетания текста с озвучкой, в том числе при работе с арабским языком.",
+    note: "Имя и организация указаны на бейдже участника. Текст — краткое изложение видеоотзыва.",
+    video: "/media/stories/testimonial-jilal-abderrazek.mp4",
+    poster: "/media/stories/poster-jilal-abderrazek.webp",
+  },
+  {
+    id: "conference-participant",
+    title: "Стабильный перевод с честной оговоркой о скорости",
+    person: "Участник конференции",
+    organization: "Kazan Expo",
+    summary: "Участник называет перевод корректным и стабильным. При этом замечает, что иногда текст немного отставал от речи спикера.",
+    note: "Имя в ролике не названо, поэтому карточка опубликована без вымышленной атрибуции.",
+    video: "/media/stories/testimonial-conference-participant.mp4",
+    poster: "/media/stories/poster-conference-participant.webp",
+  },
 ];
 
 const tilePaths: Record<string, string> = {
@@ -272,11 +305,13 @@ export default function Home() {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [audioAvailable, setAudioAvailable] = useState(true);
   const [feedCards, setFeedCards] = useState<FeedCard[]>(() => previewCards("EN"));
+  const [selectedReviewId, setSelectedReviewId] = useState(reviewStories[0].id);
   const lastSpokenRef = useRef("");
   const audioRef = useRef<HTMLAudioElement>(null);
   const demoOpen = leadMode !== null;
   const selectedLanguage = demoLanguageMeta[demoLang];
   const selectedDevicePair = demoScripts[demoLang][1];
+  const selectedReview = reviewStories.find((story) => story.id === selectedReviewId) ?? reviewStories[0];
 
   useEffect(() => {
     setLeadSent(false);
@@ -732,6 +767,75 @@ export default function Home() {
           <p className="context-line">Уже слушали на занятиях</p>
           <h2 id="partners-title" className="partners-line">РГАУ–МСХА имени К. А. Тимирязева и Государственный университет по землеустройству</h2>
           <p className="partners-note">Спикер выступал как обычно. Для закупки проводим показ на вашей программе.</p>
+        </div>
+      </section>
+
+      <section className="section stories-section" id="stories" aria-labelledby="stories-title">
+        <div className="wrap">
+          <div className="stories-heading">
+            <div>
+              <p className="context-line">Отзывы и фрагменты использования</p>
+              <h2 id="stories-title">Билингво <em>в работе</em></h2>
+            </div>
+            <p>Два реальных видеоотзыва и материалы, снятые во время использования продукта. Иллюстративный элемент подписан отдельно.</p>
+          </div>
+
+          <div className="stories-collage">
+            <div className="stories-orbit" aria-hidden="true"><i /><i /><i /></div>
+
+            <article className="story-feature">
+              <div className="story-feature-media">
+                <span className="story-proof-badge"><i /> Реальный видеоотзыв</span>
+                <video key={selectedReview.id} controls playsInline preload="metadata" poster={`${ASSET}${selectedReview.poster}`} aria-label={`Видеоотзыв: ${selectedReview.person}`}>
+                  <source src={`${ASSET}${selectedReview.video}`} type="video/mp4" />
+                  Ваш браузер не поддерживает воспроизведение видео.
+                </video>
+              </div>
+              <div className="story-feature-copy" aria-live="polite">
+                <span className="story-quote-mark" aria-hidden="true">“</span>
+                <h3>{selectedReview.title}</h3>
+                <p>{selectedReview.summary}</p>
+                <div className="story-attribution">
+                  <span>{selectedReview.person.slice(0, 1)}</span>
+                  <div><strong>{selectedReview.person}</strong><small>{selectedReview.organization}</small></div>
+                </div>
+                <small className="story-source-note">{selectedReview.note}</small>
+              </div>
+            </article>
+
+            <div className="story-side-media" aria-label="Фрагменты использования Билингво">
+              <article className="story-usage-video story-usage-video-a">
+                <video controls playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-auditorium.webp`} aria-label="Билингво на телефоне участника в аудитории">
+                  <source src={`${ASSET}/media/stories/usage-phone-auditorium.mp4`} type="video/mp4" />
+                </video>
+                <span>В аудитории · телефон участника</span>
+              </article>
+              <figure className="story-photo">
+                <img src={`${ASSET}/media/stories/usage-tablet.webp`} alt="Перевод презентации Билингво на планшете" loading="lazy" />
+                <figcaption>Перевод презентации на планшете</figcaption>
+              </figure>
+              <article className="story-usage-video story-usage-video-b">
+                <video controls playsInline preload="metadata" poster={`${ASSET}/media/stories/poster-phone-light.webp`} aria-label="Переведенные материалы на телефоне">
+                  <source src={`${ASSET}/media/stories/usage-phone-light.mp4`} type="video/mp4" />
+                </video>
+                <span>Материалы на экране телефона</span>
+              </article>
+              <figure className="story-illustration">
+                <img src={`${ASSET}/media/stories/illustration-language-signal.webp`} alt="" loading="lazy" />
+                <figcaption>Визуальный мотив · иллюстрация сигнала</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div className="story-selector" role="group" aria-label="Выбрать видеоотзыв">
+            {reviewStories.map((story) => (
+              <button className={selectedReview.id === story.id ? "is-active" : ""} type="button" aria-pressed={selectedReview.id === story.id} onClick={() => setSelectedReviewId(story.id)} key={story.id}>
+                <img src={`${ASSET}${story.poster}`} alt="" />
+                <span><small>Видеоотзыв</small><strong>{story.person}</strong><em>{story.organization}</em></span>
+                <i aria-hidden="true">▶</i>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 

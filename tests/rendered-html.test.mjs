@@ -35,6 +35,10 @@ test("server-renders the Bilingvo landing page", async () => {
   assert.match(html, /Что нужно от вас/);
   assert.match(html, /35%/);
   assert.match(html, /Государственный университет по землеустройству/);
+  assert.match(html, /Отзывы и фрагменты использования/);
+  assert.match(html, /Билингво/);
+  assert.match(html, /Жилаль Абдерразек/);
+  assert.match(html, /Визуальный мотив · иллюстрация сигнала/);
   assert.match(html, /Сколько это стоит\?/);
   assert.match(html, /100\+/);
   assert.match(html, /в реестре отечественного ПО/);
@@ -77,6 +81,11 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /compare-section/);
   assert.match(page, /language-context-section/);
   assert.match(page, /multidevice-section/);
+  assert.match(page, /stories-section/);
+  assert.match(page, /testimonial-jilal-abderrazek\.mp4/);
+  assert.match(page, /testimonial-conference-participant\.mp4/);
+  assert.match(page, /Имя в ролике не названо/);
+  assert.doesNotMatch(page, /Анна Смирнова|Global Tech Forum|TechVision|Nexus Global/);
   assert.match(page, /audio\/demo/);
   assert.match(page, /readiness-section/);
   assert.match(page, /className="demo-modal-backdrop"/);
@@ -109,6 +118,8 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(css, /\.compare-section/);
   assert.match(css, /\.language-context-section/);
   assert.match(css, /\.multidevice-section/);
+  assert.match(css, /\.stories-section/);
+  assert.match(css, /\.story-selector/);
   assert.match(css, /\.readiness-section/);
   assert.match(css, /\.field-proof/);
   assert.match(css, /\.trust-bar/);
@@ -130,5 +141,19 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
     for (const clock of ["1020", "1021", "1022"]) {
       await access(new URL(`../public/audio/demo/${language}-${clock}.mp3`, import.meta.url));
     }
+  }
+  for (const asset of [
+    "testimonial-jilal-abderrazek.mp4",
+    "testimonial-conference-participant.mp4",
+    "usage-phone-light.mp4",
+    "usage-phone-auditorium.mp4",
+    "poster-jilal-abderrazek.webp",
+    "poster-conference-participant.webp",
+    "poster-phone-light.webp",
+    "poster-phone-auditorium.webp",
+    "usage-tablet.webp",
+    "illustration-language-signal.webp",
+  ]) {
+    await access(new URL(`../public/media/stories/${asset}`, import.meta.url));
   }
 });
