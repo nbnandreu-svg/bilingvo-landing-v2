@@ -3,6 +3,8 @@
 import { useMemo, useState, useEffect } from "react";
 import "./listen.css";
 
+const ASSET = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 type ScreenId =
   | "scan"
   | "landing"
@@ -665,7 +667,7 @@ function RateScreen({ stars, setStars, onSend, onBack }: { stars: number; setSta
 function FailScreen({ title, text, action, onAction }: { title: string; text: string; action: string; onAction: () => void }) {
   return (
     <div className="listen-screen">
-      <div className="listen-top"><span className="listen-brand"><img src="/favicon.svg" alt="" />Билингво</span></div>
+      <div className="listen-top"><span className="listen-brand"><img src={`${ASSET}/favicon.svg`} alt="" />Билингво</span></div>
       <p className="listen-kicker">Нужен другой путь</p>
       <h1 className="listen-title">{title}</h1>
       <p className="listen-text">{text}</p>

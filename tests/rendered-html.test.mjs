@@ -68,10 +68,11 @@ test("server-renders the Bilingvo landing page", async () => {
 });
 
 test("keeps lecture feed, roles and lead form in the client experience", async () => {
-  const [page, css, layout] = await Promise.all([
+  const [page, css, layout, listen] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/listen/page.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /className="translation-demo"/);
@@ -89,6 +90,9 @@ test("keeps lecture feed, roles and lead form in the client experience", async (
   assert.match(page, /story-mock-photo/);
   assert.match(page, /mock-conference-grid\.webp/);
   assert.match(page, /if \(ASSET\)/);
+  assert.match(layout, /assetBase.*NEXT_PUBLIC_BASE_PATH/);
+  assert.match(layout, /`\$\{assetBase\}\/favicon\.svg`/);
+  assert.match(listen, /`\$\{ASSET\}\/favicon\.svg`/);
   assert.match(page, /story-video-backdrop/);
   assert.match(page, /testimonial-jilal-abderrazek\.mp4/);
   assert.match(page, /testimonial-conference-participant\.mp4/);
